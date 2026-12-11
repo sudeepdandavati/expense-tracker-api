@@ -71,7 +71,7 @@ Before running the application, ensure the following are installed:
 
 Clone this repository using its GitHub repository URL.
 
-    git clone YOUR_REPOSITORY_URL
+    git clone https://github.com/sudeepdandavati/expense-tracker-api.git
 
 Navigate to the project directory.
 
@@ -369,7 +369,7 @@ Use the locally installed Maven commands until the wrapper is repaired.
 
 ## Author
 
-Developed by YOUR_NAME.
+Developed by Sudeep Dandavati.
 
 This project is developed as a backend development portfolio project to demonstrate practical skills in Java, Spring Boot, REST APIs, database management, application security, and software testing.
 
