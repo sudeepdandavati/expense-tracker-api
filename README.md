@@ -58,7 +58,7 @@ The project is being developed using Java, Spring Boot, MySQL, and RESTful archi
 Before running the application, ensure the following are installed:
 
 - Java Development Kit (JDK) 17 or later
-- Apache Maven
+- Maven Wrapper (included; standalone Maven is optional)
 - MySQL Server
 - MySQL Workbench (optional)
 - Git
@@ -78,13 +78,13 @@ Navigate to the project directory.
 ### 2. Verify Java and Maven
 
     java -version
-    mvn -version
+    .\mvnw.cmd --version
 
 ### 3. Configure MySQL Database
 
 Start the MySQL server and execute the following SQL command using MySQL Workbench or the MySQL command-line client.
 
-    CREATE DATABASE IF NOT EXISTS expense_tracker;
+    CREATE DATABASE IF NOT EXISTS expense_tracker_phase2 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 ### 4. Database Configuration
 
@@ -96,7 +96,7 @@ Current local development configuration:
 
 | Property | Value |
 |---|---|
-| Database name | expense_tracker |
+| Database name | expense_tracker_phase2 (local development; fallback: expense_tracker) |
 | Database host | localhost |
 | MySQL port | 3307 |
 | Application port | 8081 |
@@ -111,7 +111,7 @@ The application uses the following configuration:
 
     server.port=8081
 
-    spring.datasource.url=jdbc:mysql://localhost:3307/expense_tracker
+    spring.datasource.url=${DB_URL:jdbc:mysql://localhost:3307/expense_tracker}
     spring.datasource.username=${DB_USERNAME:root}
     spring.datasource.password=${DB_PASSWORD:}
 
@@ -128,6 +128,7 @@ Update the MySQL port if your local MySQL installation uses a different port, su
 
 For Windows PowerShell:
 
+    $env:DB_URL = "jdbc:mysql://localhost:3307/expense_tracker_phase2"
     $env:DB_USERNAME = "root"
 
     $env:DB_PASSWORD = [System.Net.NetworkCredential]::new("", (Read-Host "Enter MySQL password" -AsSecureString)).Password
@@ -138,7 +139,7 @@ Database credentials must not be hardcoded or committed to GitHub.
 
 ### 6. Build the Application
 
-    mvn clean verify
+    .\mvnw.cmd clean verify
 
 Expected result:
 
@@ -146,7 +147,7 @@ Expected result:
 
 ### 7. Run the Application
 
-    mvn spring-boot:run
+    .\mvnw.cmd spring-boot:run
 
 The application will be available at:
 
@@ -162,7 +163,7 @@ Ensure the database environment variables are configured before running the JAR 
 
 ## Application Architecture
 
-The project follows a layered backend architecture.
+The project is designed to follow a layered backend architecture. Controller and service implementations are planned for later phases.
 
     Client / Postman / Swagger
                 |
@@ -218,7 +219,7 @@ The package structure will evolve as development progresses.
 
 ## Database Design
 
-The planned database contains three primary entities:
+The implemented database design contains three primary entities:
 
 | Entity | Description |
 |---|---|
@@ -226,7 +227,7 @@ The planned database contains three primary entities:
 | Category | Stores income and expense categories |
 | Transaction | Stores financial transactions |
 
-Planned relationships:
+Implemented relationships:
 
 - One user can have multiple categories.
 - One user can have multiple transactions.
@@ -264,26 +265,29 @@ Repositories: `UserRepository`, `CategoryRepository`, `TransactionRepository` un
 
 #### MySQL verification (manual)
 
-Automated tests use H2 only. After setting `DB_USERNAME` and `DB_PASSWORD`, start the app once so Hibernate creates tables:
+Automated tests use H2. For local MySQL verification, create the clean schema described in Getting Started, then run the following in PowerShell:
 
 ```powershell
-cd "D:\expence tracker api"
+$env:DB_URL = "jdbc:mysql://localhost:3307/expense_tracker_phase2"
 $env:DB_USERNAME = "root"
-$env:DB_PASSWORD = "<your-mysql-password>"
-.\mvnw.cmd spring-boot:run
+$env:DB_PASSWORD = [System.Net.NetworkCredential]::new("", (Read-Host "Enter MySQL password" -AsSecureString)).Password
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.arguments=--spring.jpa.properties.hibernate.hbm2ddl.halt_on_error=true"
 ```
 
-In MySQL Workbench (host `localhost`, port **3307**, schema `expense_tracker`), run `scripts/verify-mysql-phase2.sql` or confirm:
-
-- Tables: `users`, `categories`, `transactions`
-- FKs: `categories.user_id` → `users.id`, `transactions.user_id` → `users.id`, `transactions.category_id` → `categories.id`
-- Uniques: `users.email`, `(user_id, name, type)` on `categories`
+In MySQL Workbench, connect to localhost:3307 and inspect `expense_tracker_phase2`. Use semicolons rather than the MySQL CLI-specific `\\G` terminator.
 
 | Check | Status (Dec 2026) |
 |---|---|
-| MySQL80 service running | Verified |
-| TCP port 3307 reachable | Verified |
-| Schema/tables/constraints in Workbench | **Pending** (requires your MySQL password in this environment) |
+| MySQL connectivity and Spring Boot startup | Verified |
+| Tables: users, categories, transactions | 3/3 verified |
+| Column counts: users 7, categories 7, transactions 9 | 23/23 verified by count |
+| Foreign keys: categories.user_id, transactions.user_id, transactions.category_id | 3/3 verified |
+| Unique email and category (user_id, name, type) | 2/2 verified |
+| Transaction amount DECIMAL(15,2), NOT NULL | Verified |
+| Index entries | 17 rows; detailed index verification reported complete |
+| Configurable DB_URL | Verified in local PowerShell session |
+
+The original `expense_tracker` schema has legacy tables and mismatched mappings. Preserve it; use the clean schema for development. Set DB_URL again in each new PowerShell session. The SQL verification script should target the clean schema.
 
 ## Testing
 
@@ -353,7 +357,7 @@ The application starts successfully when valid database credentials are restored
 | Phase | Description | Status |
 |---|---|---|
 | Phase 1 | Environment and project setup | Completed |
-| Phase 2 | Database design, entities and repositories | Complete on `feature/phase-2-database-design` (MySQL Workbench sign-off pending) |
+| Phase 2 | Database design, entities and repositories | Implemented; core MySQL schema verified and final regression passed; merge pending |
 | Phase 3 | JWT authentication and authorization | Pending |
 | Phase 4 | Category management API | Pending |
 | Phase 5 | Expense and transaction management API | Pending |
@@ -365,7 +369,7 @@ The application starts successfully when valid database credentials are restored
 ## Project Progress
 
 - Development phases completed: 1 of 9 (Phase 2 implementation on feature branch)
-- Planned test cases completed: 15 of 125 (automated TC06–TC15 + Phase 1 TC01/TC05)
+- Planned test cases completed: 15 of 125 (Phase 1 TC01–TC05 and Phase 2 TC06–TC15; includes manual checks)
 - Current phase: Phase 2 closure (merge to `main`) → Phase 3 JWT authentication
 - Overall status: In development
 
@@ -377,7 +381,7 @@ Ensure that:
 
 - MySQL Server is running.
 - The configured MySQL port is correct.
-- The expense_tracker database exists.
+- The database selected by `DB_URL` exists; use `expense_tracker_phase2` for local development.
 - Valid database credentials are configured.
 
 ### Port Already in Use
@@ -441,4 +445,8 @@ This project is developed as a backend development portfolio project to demonstr
 
 Actively under development.
 
-Phase 1 functional development and testing have been successfully completed.
+Phase 1 is complete. Phase 2 entities, repositories,
+automated tests and core MySQL schema have been verified.
+Final regression testing passed with 11 tests, zero
+failures, zero errors and zero skipped tests.
+Documentation commit and merge to main are pending.
