@@ -58,7 +58,7 @@ The project is being developed using Java, Spring Boot, MySQL, and RESTful archi
 Before running the application, ensure the following are installed:
 
 - Java Development Kit (JDK) 17 or later
-- Apache Maven
+- Maven Wrapper (included; standalone Maven is optional)
 - MySQL Server
 - MySQL Workbench (optional)
 - Git
@@ -78,13 +78,13 @@ Navigate to the project directory.
 ### 2. Verify Java and Maven
 
     java -version
-    mvn -version
+    .\mvnw.cmd --version
 
 ### 3. Configure MySQL Database
 
 Start the MySQL server and execute the following SQL command using MySQL Workbench or the MySQL command-line client.
 
-    CREATE DATABASE IF NOT EXISTS expense_tracker;
+    CREATE DATABASE IF NOT EXISTS expense_tracker_phase2 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 ### 4. Database Configuration
 
@@ -96,7 +96,7 @@ Current local development configuration:
 
 | Property | Value |
 |---|---|
-| Database name | expense_tracker |
+| Database name | expense_tracker_phase2 (local development; fallback: expense_tracker) |
 | Database host | localhost |
 | MySQL port | 3307 |
 | Application port | 8081 |
@@ -111,7 +111,7 @@ The application uses the following configuration:
 
     server.port=8081
 
-    spring.datasource.url=jdbc:mysql://localhost:3307/expense_tracker
+    spring.datasource.url=${DB_URL:jdbc:mysql://localhost:3307/expense_tracker}
     spring.datasource.username=${DB_USERNAME:root}
     spring.datasource.password=${DB_PASSWORD:}
 
@@ -128,6 +128,7 @@ Update the MySQL port if your local MySQL installation uses a different port, su
 
 For Windows PowerShell:
 
+    $env:DB_URL = "jdbc:mysql://localhost:3307/expense_tracker_phase2"
     $env:DB_USERNAME = "root"
 
     $env:DB_PASSWORD = [System.Net.NetworkCredential]::new("", (Read-Host "Enter MySQL password" -AsSecureString)).Password
@@ -138,7 +139,7 @@ Database credentials must not be hardcoded or committed to GitHub.
 
 ### 6. Build the Application
 
-    mvn clean verify
+    .\mvnw.cmd clean verify
 
 Expected result:
 
@@ -146,7 +147,7 @@ Expected result:
 
 ### 7. Run the Application
 
-    mvn spring-boot:run
+    .\mvnw.cmd spring-boot:run
 
 The application will be available at:
 
@@ -162,7 +163,7 @@ Ensure the database environment variables are configured before running the JAR 
 
 ## Application Architecture
 
-The project follows a layered backend architecture.
+The project is designed to follow a layered backend architecture. Controller and service implementations are planned for later phases.
 
     Client / Postman / Swagger
                 |
@@ -218,7 +219,7 @@ The package structure will evolve as development progresses.
 
 ## Database Design
 
-The planned database contains three primary entities:
+The implemented database design contains three primary entities:
 
 | Entity | Description |
 |---|---|
@@ -226,13 +227,67 @@ The planned database contains three primary entities:
 | Category | Stores income and expense categories |
 | Transaction | Stores financial transactions |
 
-Planned relationships:
+Implemented relationships:
 
 - One user can have multiple categories.
 - One user can have multiple transactions.
 - One category can contain multiple transactions.
 
-Entity classes and database relationships will be implemented in Phase 2.
+### Phase 2 entities (implemented)
+
+| Table | Entity | Notes |
+|---|---|---|
+| `users` | `User` | Unique `email`, `Role` enum (default `USER`), BCrypt in Phase 3 |
+| `categories` | `Category` | Unique `(user_id, name, type)` |
+| `transactions` | `Transaction` | `BigDecimal` amount (`precision=15`, `scale=2`), `@Positive` |
+
+Enums: `Role` (`USER`, `ADMIN`), `TransactionType` (`INCOME`, `EXPENSE`).
+
+Repositories: `UserRepository`, `CategoryRepository`, `TransactionRepository` under `com.expensetracker.repository`.
+
+### Phase 2 — Database design and JPA entities
+
+#### Implemented features
+
+- User, Category, and Transaction JPA entities
+- `Role` and `TransactionType` enums
+- One-to-many and many-to-one entity relationships
+- Spring Data JPA repository interfaces
+- Unique email constraint on `users`
+- User-specific category uniqueness: `UNIQUE (user_id, name, type)`
+- Foreign key constraints and database indexes
+- `BigDecimal`-based financial amounts (`DECIMAL(15,2)` mapping)
+- Hibernate `@CreationTimestamp` / `@UpdateTimestamp`
+- User-scoped repository queries
+- H2-based repository integration tests (`@DataJpaTest`)
+
+**Deferred to later phases (by design):** service-layer checks that a transaction’s category belongs to the same user and that transaction type matches category type (Phases 4–5). Optional future hardening: MySQL `CHECK (amount > 0)` in addition to `@Positive`.
+
+#### MySQL verification (manual)
+
+Automated tests use H2. For local MySQL verification, create the clean schema described in Getting Started, then run the following in PowerShell:
+
+```powershell
+$env:DB_URL = "jdbc:mysql://localhost:3307/expense_tracker_phase2"
+$env:DB_USERNAME = "root"
+$env:DB_PASSWORD = [System.Net.NetworkCredential]::new("", (Read-Host "Enter MySQL password" -AsSecureString)).Password
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.arguments=--spring.jpa.properties.hibernate.hbm2ddl.halt_on_error=true"
+```
+
+In MySQL Workbench, connect to localhost:3307 and inspect `expense_tracker_phase2`. Use semicolons rather than the MySQL CLI-specific `\\G` terminator.
+
+| Check | Status (Dec 2026) |
+|---|---|
+| MySQL connectivity and Spring Boot startup | Verified |
+| Tables: users, categories, transactions | 3/3 verified |
+| Column counts: users 7, categories 7, transactions 9 | 23/23 verified by count |
+| Foreign keys: categories.user_id, transactions.user_id, transactions.category_id | 3/3 verified |
+| Unique email and category (user_id, name, type) | 2/2 verified |
+| Transaction amount DECIMAL(15,2), NOT NULL | Verified |
+| Index entries | 17 rows; detailed index verification reported complete |
+| Configurable DB_URL | Verified in local PowerShell session |
+
+The original `expense_tracker` schema has legacy tables and mismatched mappings. Preserve it; use the clean schema for development. Set DB_URL again in each new PowerShell session. The SQL verification script should target the clean schema.
 
 ## Testing
 
@@ -242,11 +297,11 @@ The test profile uses an H2 in-memory database to isolate automated tests from t
 
 Run automated tests:
 
-    mvn test
+    .\mvnw.cmd test
 
 Run complete build verification:
 
-    mvn clean verify
+    .\mvnw.cmd clean verify
 
 ### Phase 1 Test Results
 
@@ -258,15 +313,30 @@ Run complete build verification:
 | TC04 | Invalid database credentials | Manual | PASS |
 | TC05 | Spring Boot context loading | Automated | PASS |
 
-### Latest Automated Test Results
+### Phase 2 automated test results (TC06–TC15)
 
-- Tests executed: 1
-- Tests passed: 1
-- Failures: 0
-- Errors: 0
-- Skipped: 0
-- Build status: SUCCESS
-- Build duration: 10.004 seconds
+| Test ID | Description | Status |
+|---|---|---|
+| TC06 | Save valid user | PASS |
+| TC07 | Reject duplicate email | PASS |
+| TC08 | Find user by email | PASS |
+| TC09 | Save valid category | PASS |
+| TC10 | Reject duplicate category | PASS |
+| TC11 | Retrieve user-specific categories | PASS |
+| TC12 | Save income transaction | PASS |
+| TC13 | Save expense transaction | PASS |
+| TC14 | Reject invalid transaction amount | PASS |
+| TC15 | Verify relationships and user-specific transactions | PASS |
+
+| Test group | Tests | Passed |
+|---|---|---|
+| Application context (TC05) | 1 | 1 |
+| User repository | 3 | 3 |
+| Category repository | 3 | 3 |
+| Transaction repository | 4 | 4 |
+| **Total** | **11** | **11** |
+
+Latest wrapper build (Windows): `.\mvnw.cmd clean verify` → **BUILD SUCCESS**, Tests run: 11, Failures: 0, Errors: 0, Skipped: 0.
 
 ### Database Failure Handling
 
@@ -287,7 +357,7 @@ The application starts successfully when valid database credentials are restored
 | Phase | Description | Status |
 |---|---|---|
 | Phase 1 | Environment and project setup | Completed |
-| Phase 2 | Database design, entities and repositories | Pending |
+| Phase 2 | Database design, entities and repositories | Implemented; core MySQL schema verified and final regression passed; merge pending |
 | Phase 3 | JWT authentication and authorization | Pending |
 | Phase 4 | Category management API | Pending |
 | Phase 5 | Expense and transaction management API | Pending |
@@ -298,9 +368,9 @@ The application starts successfully when valid database credentials are restored
 
 ## Project Progress
 
-- Development phases completed: 1 of 9
-- Planned test cases completed: 5 of 125
-- Current phase: Phase 2 preparation
+- Development phases completed: 1 of 9 (Phase 2 implementation on feature branch)
+- Planned test cases completed: 15 of 125 (Phase 1 TC01–TC05 and Phase 2 TC06–TC15; includes manual checks)
+- Current phase: Phase 2 closure (merge to `main`) → Phase 3 JWT authentication
 - Overall status: In development
 
 ## Troubleshooting
@@ -311,7 +381,7 @@ Ensure that:
 
 - MySQL Server is running.
 - The configured MySQL port is correct.
-- The expense_tracker database exists.
+- The database selected by `DB_URL` exists; use `expense_tracker_phase2` for local development.
 - Valid database credentials are configured.
 
 ### Port Already in Use
@@ -339,12 +409,10 @@ This temporary authentication mechanism will be replaced with JWT-based authenti
 
 ### Maven Wrapper
 
-The Maven Wrapper currently requires repair due to a download issue.
+Use the project wrapper for consistent builds:
 
-Use the locally installed Maven commands until the wrapper is repaired.
-
-    mvn clean verify
-    mvn spring-boot:run
+    .\mvnw.cmd clean verify
+    .\mvnw.cmd spring-boot:run
 
 ## Security Practices
 
@@ -377,4 +445,8 @@ This project is developed as a backend development portfolio project to demonstr
 
 Actively under development.
 
-Phase 1 functional development and testing have been successfully completed.
+Phase 1 is complete. Phase 2 entities, repositories,
+automated tests and core MySQL schema have been verified.
+Final regression testing passed with 11 tests, zero
+failures, zero errors and zero skipped tests.
+Documentation commit and merge to main are pending.
