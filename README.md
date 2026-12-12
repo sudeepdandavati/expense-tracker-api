@@ -244,7 +244,46 @@ Enums: `Role` (`USER`, `ADMIN`), `TransactionType` (`INCOME`, `EXPENSE`).
 
 Repositories: `UserRepository`, `CategoryRepository`, `TransactionRepository` under `com.expensetracker.repository`.
 
-Run the app against MySQL with `spring.jpa.hibernate.ddl-auto=update` to create tables, then confirm `users`, `categories`, and `transactions` in MySQL Workbench.
+### Phase 2 — Database design and JPA entities
+
+#### Implemented features
+
+- User, Category, and Transaction JPA entities
+- `Role` and `TransactionType` enums
+- One-to-many and many-to-one entity relationships
+- Spring Data JPA repository interfaces
+- Unique email constraint on `users`
+- User-specific category uniqueness: `UNIQUE (user_id, name, type)`
+- Foreign key constraints and database indexes
+- `BigDecimal`-based financial amounts (`DECIMAL(15,2)` mapping)
+- Hibernate `@CreationTimestamp` / `@UpdateTimestamp`
+- User-scoped repository queries
+- H2-based repository integration tests (`@DataJpaTest`)
+
+**Deferred to later phases (by design):** service-layer checks that a transaction’s category belongs to the same user and that transaction type matches category type (Phases 4–5). Optional future hardening: MySQL `CHECK (amount > 0)` in addition to `@Positive`.
+
+#### MySQL verification (manual)
+
+Automated tests use H2 only. After setting `DB_USERNAME` and `DB_PASSWORD`, start the app once so Hibernate creates tables:
+
+```powershell
+cd "D:\expence tracker api"
+$env:DB_USERNAME = "root"
+$env:DB_PASSWORD = "<your-mysql-password>"
+.\mvnw.cmd spring-boot:run
+```
+
+In MySQL Workbench (host `localhost`, port **3307**, schema `expense_tracker`), run `scripts/verify-mysql-phase2.sql` or confirm:
+
+- Tables: `users`, `categories`, `transactions`
+- FKs: `categories.user_id` → `users.id`, `transactions.user_id` → `users.id`, `transactions.category_id` → `categories.id`
+- Uniques: `users.email`, `(user_id, name, type)` on `categories`
+
+| Check | Status (Dec 2026) |
+|---|---|
+| MySQL80 service running | Verified |
+| TCP port 3307 reachable | Verified |
+| Schema/tables/constraints in Workbench | **Pending** (requires your MySQL password in this environment) |
 
 ## Testing
 
@@ -254,11 +293,11 @@ The test profile uses an H2 in-memory database to isolate automated tests from t
 
 Run automated tests:
 
-    mvn test
+    .\mvnw.cmd test
 
 Run complete build verification:
 
-    mvn clean verify
+    .\mvnw.cmd clean verify
 
 ### Phase 1 Test Results
 
@@ -270,22 +309,30 @@ Run complete build verification:
 | TC04 | Invalid database credentials | Manual | PASS |
 | TC05 | Spring Boot context loading | Automated | PASS |
 
-### Phase 2 repository tests (TC06–TC15)
+### Phase 2 automated test results (TC06–TC15)
 
-| Test ID | Description | Class |
+| Test ID | Description | Status |
 |---|---|---|
-| TC06 | Save valid user | `UserRepositoryTest` |
-| TC07 | Duplicate email rejected | `UserRepositoryTest` |
-| TC08 | Find user by email | `UserRepositoryTest` |
-| TC09 | Save category for user | `CategoryRepositoryTest` |
-| TC10 | Duplicate category (same user + type) rejected | `CategoryRepositoryTest` |
-| TC11 | Categories scoped by user ID | `CategoryRepositoryTest` |
-| TC12 | Save income transaction | `TransactionRepositoryTest` |
-| TC13 | Save expense transaction | `TransactionRepositoryTest` |
-| TC14 | Invalid amount rejected (`@Positive`) | `TransactionRepositoryTest` |
-| TC15 | Relationships and user-scoped queries | `TransactionRepositoryTest` |
+| TC06 | Save valid user | PASS |
+| TC07 | Reject duplicate email | PASS |
+| TC08 | Find user by email | PASS |
+| TC09 | Save valid category | PASS |
+| TC10 | Reject duplicate category | PASS |
+| TC11 | Retrieve user-specific categories | PASS |
+| TC12 | Save income transaction | PASS |
+| TC13 | Save expense transaction | PASS |
+| TC14 | Reject invalid transaction amount | PASS |
+| TC15 | Verify relationships and user-specific transactions | PASS |
 
-Run: `mvn test` (H2 in-memory, `@DataJpaTest`).
+| Test group | Tests | Passed |
+|---|---|---|
+| Application context (TC05) | 1 | 1 |
+| User repository | 3 | 3 |
+| Category repository | 3 | 3 |
+| Transaction repository | 4 | 4 |
+| **Total** | **11** | **11** |
+
+Latest wrapper build (Windows): `.\mvnw.cmd clean verify` → **BUILD SUCCESS**, Tests run: 11, Failures: 0, Errors: 0, Skipped: 0.
 
 ### Database Failure Handling
 
@@ -306,7 +353,7 @@ The application starts successfully when valid database credentials are restored
 | Phase | Description | Status |
 |---|---|---|
 | Phase 1 | Environment and project setup | Completed |
-| Phase 2 | Database design, entities and repositories | In progress (`feature/phase-2-database-design`) |
+| Phase 2 | Database design, entities and repositories | Complete on `feature/phase-2-database-design` (MySQL Workbench sign-off pending) |
 | Phase 3 | JWT authentication and authorization | Pending |
 | Phase 4 | Category management API | Pending |
 | Phase 5 | Expense and transaction management API | Pending |
@@ -319,7 +366,7 @@ The application starts successfully when valid database credentials are restored
 
 - Development phases completed: 1 of 9 (Phase 2 implementation on feature branch)
 - Planned test cases completed: 15 of 125 (automated TC06–TC15 + Phase 1 TC01/TC05)
-- Current phase: Phase 2 — database and persistence
+- Current phase: Phase 2 closure (merge to `main`) → Phase 3 JWT authentication
 - Overall status: In development
 
 ## Troubleshooting
@@ -358,12 +405,10 @@ This temporary authentication mechanism will be replaced with JWT-based authenti
 
 ### Maven Wrapper
 
-The Maven Wrapper currently requires repair due to a download issue.
+Use the project wrapper for consistent builds:
 
-Use the locally installed Maven commands until the wrapper is repaired.
-
-    mvn clean verify
-    mvn spring-boot:run
+    .\mvnw.cmd clean verify
+    .\mvnw.cmd spring-boot:run
 
 ## Security Practices
 
