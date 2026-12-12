@@ -232,7 +232,19 @@ Planned relationships:
 - One user can have multiple transactions.
 - One category can contain multiple transactions.
 
-Entity classes and database relationships will be implemented in Phase 2.
+### Phase 2 entities (implemented)
+
+| Table | Entity | Notes |
+|---|---|---|
+| `users` | `User` | Unique `email`, `Role` enum (default `USER`), BCrypt in Phase 3 |
+| `categories` | `Category` | Unique `(user_id, name, type)` |
+| `transactions` | `Transaction` | `BigDecimal` amount (`precision=15`, `scale=2`), `@Positive` |
+
+Enums: `Role` (`USER`, `ADMIN`), `TransactionType` (`INCOME`, `EXPENSE`).
+
+Repositories: `UserRepository`, `CategoryRepository`, `TransactionRepository` under `com.expensetracker.repository`.
+
+Run the app against MySQL with `spring.jpa.hibernate.ddl-auto=update` to create tables, then confirm `users`, `categories`, and `transactions` in MySQL Workbench.
 
 ## Testing
 
@@ -258,15 +270,22 @@ Run complete build verification:
 | TC04 | Invalid database credentials | Manual | PASS |
 | TC05 | Spring Boot context loading | Automated | PASS |
 
-### Latest Automated Test Results
+### Phase 2 repository tests (TC06–TC15)
 
-- Tests executed: 1
-- Tests passed: 1
-- Failures: 0
-- Errors: 0
-- Skipped: 0
-- Build status: SUCCESS
-- Build duration: 10.004 seconds
+| Test ID | Description | Class |
+|---|---|---|
+| TC06 | Save valid user | `UserRepositoryTest` |
+| TC07 | Duplicate email rejected | `UserRepositoryTest` |
+| TC08 | Find user by email | `UserRepositoryTest` |
+| TC09 | Save category for user | `CategoryRepositoryTest` |
+| TC10 | Duplicate category (same user + type) rejected | `CategoryRepositoryTest` |
+| TC11 | Categories scoped by user ID | `CategoryRepositoryTest` |
+| TC12 | Save income transaction | `TransactionRepositoryTest` |
+| TC13 | Save expense transaction | `TransactionRepositoryTest` |
+| TC14 | Invalid amount rejected (`@Positive`) | `TransactionRepositoryTest` |
+| TC15 | Relationships and user-scoped queries | `TransactionRepositoryTest` |
+
+Run: `mvn test` (H2 in-memory, `@DataJpaTest`).
 
 ### Database Failure Handling
 
@@ -287,7 +306,7 @@ The application starts successfully when valid database credentials are restored
 | Phase | Description | Status |
 |---|---|---|
 | Phase 1 | Environment and project setup | Completed |
-| Phase 2 | Database design, entities and repositories | Pending |
+| Phase 2 | Database design, entities and repositories | In progress (`feature/phase-2-database-design`) |
 | Phase 3 | JWT authentication and authorization | Pending |
 | Phase 4 | Category management API | Pending |
 | Phase 5 | Expense and transaction management API | Pending |
@@ -298,9 +317,9 @@ The application starts successfully when valid database credentials are restored
 
 ## Project Progress
 
-- Development phases completed: 1 of 9
-- Planned test cases completed: 5 of 125
-- Current phase: Phase 2 preparation
+- Development phases completed: 1 of 9 (Phase 2 implementation on feature branch)
+- Planned test cases completed: 15 of 125 (automated TC06–TC15 + Phase 1 TC01/TC05)
+- Current phase: Phase 2 — database and persistence
 - Overall status: In development
 
 ## Troubleshooting
