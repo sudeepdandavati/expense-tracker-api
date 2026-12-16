@@ -1,0 +1,101 @@
+package com.expensetracker.exception;
+
+import java.util.List;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.validation.FieldError;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import com.expensetracker.dto.response.ErrorResponse;
+
+import jakarta.servlet.http.HttpServletRequest;
+
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+	private static final String GENERIC_SERVER_ERROR = "An unexpected error occurred";
+
+	@ExceptionHandler(MethodArgumentNotValidException.class)
+	public ResponseEntity<ErrorResponse> handleValidation(
+			MethodArgumentNotValidException exception,
+			HttpServletRequest request) {
+		List<ErrorResponse.FieldErrorDetail> fieldErrors = exception.getBindingResult().getFieldErrors().stream()
+				.map(this::toFieldErrorDetail)
+				.toList();
+		ErrorResponse body = ErrorResponse.withFieldErrors(
+				HttpStatus.BAD_REQUEST.value(),
+				"Bad Request",
+				"Validation failed",
+				request.getRequestURI(),
+				fieldErrors);
+		return ResponseEntity.badRequest().body(body);
+	}
+
+	@ExceptionHandler(HttpMessageNotReadableException.class)
+	public ResponseEntity<ErrorResponse> handleMalformedJson(
+			HttpServletRequest request) {
+		return ResponseEntity.badRequest().body(ErrorResponse.of(
+				HttpStatus.BAD_REQUEST.value(),
+				"Bad Request",
+				"Malformed JSON request body",
+				request.getRequestURI()));
+	}
+
+	@ExceptionHandler(DuplicateEmailException.class)
+	public ResponseEntity<ErrorResponse> handleDuplicateEmail(
+			DuplicateEmailException exception,
+			HttpServletRequest request) {
+		return ResponseEntity.status(HttpStatus.CONFLICT).body(ErrorResponse.of(
+				HttpStatus.CONFLICT.value(),
+				"Conflict",
+				exception.getMessage(),
+				request.getRequestURI()));
+	}
+
+	@ExceptionHandler(BadCredentialsException.class)
+	public ResponseEntity<ErrorResponse> handleBadCredentials(
+			BadCredentialsException exception,
+			HttpServletRequest request) {
+		return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse.of(
+				HttpStatus.UNAUTHORIZED.value(),
+				"Unauthorized",
+				exception.getMessage(),
+				request.getRequestURI()));
+	}
+
+	@ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+	public ResponseEntity<ErrorResponse> handleUnsupportedMediaType(
+			HttpMediaTypeNotSupportedException exception,
+			HttpServletRequest request) {
+		return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE).body(ErrorResponse.of(
+				HttpStatus.UNSUPPORTED_MEDIA_TYPE.value(),
+				"Unsupported Media Type",
+				"Unsupported media type",
+				request.getRequestURI()));
+	}
+
+	@ExceptionHandler(Exception.class)
+	public ResponseEntity<ErrorResponse> handleUnexpected(
+			HttpServletRequest request) {
+		return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ErrorResponse.of(
+				HttpStatus.INTERNAL_SERVER_ERROR.value(),
+				"Internal Server Error",
+				GENERIC_SERVER_ERROR,
+				request.getRequestURI()));
+	}
+
+	private ErrorResponse.FieldErrorDetail toFieldErrorDetail(FieldError fieldError) {
+		String fieldName = fieldError.getField();
+		String message = "password".equals(fieldName)
+				? "Password does not meet requirements"
+				: fieldError.getDefaultMessage();
+		return new ErrorResponse.FieldErrorDetail(fieldName, message);
+	}
+
+}
