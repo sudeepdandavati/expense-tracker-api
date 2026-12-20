@@ -1,16 +1,21 @@
 package com.expensetracker.exception;
 
 import java.util.List;
+import java.util.Objects;
 
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import com.expensetracker.dto.response.ErrorResponse;
 
@@ -47,6 +52,57 @@ public class GlobalExceptionHandler {
 				request.getRequestURI()));
 	}
 
+	@ExceptionHandler(CategoryNotFoundException.class)
+	public ResponseEntity<ErrorResponse> handleCategoryNotFound(
+			CategoryNotFoundException exception,
+			HttpServletRequest request) {
+		return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ErrorResponse.of(
+				HttpStatus.NOT_FOUND.value(),
+				"Not Found",
+				exception.getMessage(),
+				request.getRequestURI()));
+	}
+
+	@ExceptionHandler(DuplicateCategoryException.class)
+	public ResponseEntity<ErrorResponse> handleDuplicateCategory(
+			DuplicateCategoryException exception,
+			HttpServletRequest request) {
+		return ResponseEntity.status(HttpStatus.CONFLICT).body(ErrorResponse.of(
+				HttpStatus.CONFLICT.value(),
+				"Conflict",
+				exception.getMessage(),
+				request.getRequestURI()));
+	}
+
+	@ExceptionHandler(CategoryInUseException.class)
+	public ResponseEntity<ErrorResponse> handleCategoryInUse(
+			CategoryInUseException exception,
+			HttpServletRequest request) {
+		return ResponseEntity.status(HttpStatus.CONFLICT).body(ErrorResponse.of(
+				HttpStatus.CONFLICT.value(),
+				"Conflict",
+				exception.getMessage(),
+				request.getRequestURI()));
+	}
+
+	@ExceptionHandler(MethodArgumentTypeMismatchException.class)
+	public ResponseEntity<ErrorResponse> handleTypeMismatch(
+			MethodArgumentTypeMismatchException exception,
+			HttpServletRequest request) {
+		Objects.requireNonNull(exception);
+		return invalidRequestParameter(request);
+	}
+
+	@ExceptionHandler(HandlerMethodValidationException.class)
+	public ResponseEntity<ErrorResponse> handleMethodValidation(
+			HandlerMethodValidationException exception,
+			HttpServletRequest request) {
+		if (exception.isForReturnValue()) {
+			return internalError(request);
+		}
+		return invalidRequestParameter(request);
+	}
+
 	@ExceptionHandler(DuplicateEmailException.class)
 	public ResponseEntity<ErrorResponse> handleDuplicateEmail(
 			DuplicateEmailException exception,
@@ -69,6 +125,20 @@ public class GlobalExceptionHandler {
 				request.getRequestURI()));
 	}
 
+	@ExceptionHandler(UsernameNotFoundException.class)
+	public ResponseEntity<ErrorResponse> handleMissingAuthenticatedUser(
+			UsernameNotFoundException exception,
+			HttpServletRequest request) {
+		Objects.requireNonNull(exception);
+		return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+				.header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
+				.body(ErrorResponse.of(
+						HttpStatus.UNAUTHORIZED.value(),
+						"Unauthorized",
+						"Authentication is required",
+						request.getRequestURI()));
+	}
+
 	@ExceptionHandler(HttpMediaTypeNotSupportedException.class)
 	public ResponseEntity<ErrorResponse> handleUnsupportedMediaType(
 			HttpMediaTypeNotSupportedException exception,
@@ -82,7 +152,21 @@ public class GlobalExceptionHandler {
 
 	@ExceptionHandler(Exception.class)
 	public ResponseEntity<ErrorResponse> handleUnexpected(
+			Exception exception,
 			HttpServletRequest request) {
+		Objects.requireNonNull(exception);
+		return internalError(request);
+	}
+
+	private ResponseEntity<ErrorResponse> invalidRequestParameter(HttpServletRequest request) {
+		return ResponseEntity.badRequest().body(ErrorResponse.of(
+				HttpStatus.BAD_REQUEST.value(),
+				"Bad Request",
+				"Invalid request parameter",
+				request.getRequestURI()));
+	}
+
+	private ResponseEntity<ErrorResponse> internalError(HttpServletRequest request) {
 		return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ErrorResponse.of(
 				HttpStatus.INTERNAL_SERVER_ERROR.value(),
 				"Internal Server Error",

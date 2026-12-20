@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.autoconfigure.context.ConfigurationPropertiesAutoConfiguration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
@@ -13,9 +12,9 @@ import com.expensetracker.support.JwtTestSupport;
 
 class JwtPropertiesTest {
 
-	private final ApplicationContextRunner contextRunner =
-        new ApplicationContextRunner()
-                .withUserConfiguration(TestConfig.class);
+	private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
+			.withUserConfiguration(TestConfig.class)
+			.withPropertyValues("spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration");
 
 	@Test
 	void validBase64SigningKeyInitializesSuccessfully() {
