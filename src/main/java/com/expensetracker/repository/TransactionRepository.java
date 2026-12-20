@@ -26,4 +26,11 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
 	List<Transaction> findByUserIdAndTransactionDateBetween(@Param("userId") Long userId,
 			@Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
 
+	@Query("""
+			SELECT CASE WHEN COUNT(t) > 0 THEN true ELSE false END
+			FROM Transaction t
+			WHERE t.category.id = :categoryId
+			""")
+	boolean existsByCategoryId(@Param("categoryId") Long categoryId);
+
 }

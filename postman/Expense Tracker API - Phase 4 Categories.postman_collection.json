@@ -1,0 +1,2954 @@
+{
+  "info": {
+    "_postman_id": "d64ae645-6d74-4043-8516-3034a9317095",
+    "name": "Expense Tracker API - Phase 4 Categories",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "45472273",
+    "_collection_link": "https://go.postman.co/collection/45472273-d64ae645-6d74-4043-8516-3034a9317095?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "01 - Authentication",
+      "item": [
+        {
+          "name": "PM01 - Register User A 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"User A registered successfully\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.id).to.be.a(\"number\");",
+                  "    pm.expect(body.name).to.eql(\"Phase 4 User A\");",
+                  "    pm.expect(body.email).to.eql(",
+                  "        pm.collectionVariables.get(\"userAEmail\")",
+                  "    );",
+                  "    pm.expect(body.role).to.eql(\"USER\");",
+                  "});",
+                  "",
+                  "pm.test(\"Password is not exposed\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.not.have.property(\"password\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"name\": \"Phase 4 User A\",\r\n  \"email\": \"{{userAEmail}}\",\r\n  \"password\": \"{{testPassword}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PM02 - Register User B 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"User B registered successfully\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.id).to.be.a(\"number\");",
+                  "    pm.expect(body.name).to.eql(\"Phase 4 User B\");",
+                  "    pm.expect(body.email).to.eql(",
+                  "        pm.collectionVariables.get(\"userBEmail\")",
+                  "    );",
+                  "    pm.expect(body.role).to.eql(\"USER\");",
+                  "});",
+                  "",
+                  "pm.test(\"Password is not exposed\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.not.have.property(\"password\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"name\": \"Phase 4 User B\",\r\n  \"email\": \"{{userBEmail}}\",\r\n  \"password\": \"{{testPassword}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PM03 - Login User A 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Save a fresh token only after successful login",
+                  "if (pm.response.code === 200) {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    if (",
+                  "        typeof body.accessToken === \"string\" &&",
+                  "        body.accessToken.split(\".\").length === 3 &&",
+                  "        body.tokenType === \"Bearer\"",
+                  "    ) {",
+                  "        pm.collectionVariables.set(\"tokenA\", body.accessToken);",
+                  "    } else {",
+                  "        pm.collectionVariables.set(\"tokenA\", \"\");",
+                  "    }",
+                  "} else {",
+                  "    pm.collectionVariables.set(\"tokenA\", \"\");",
+                  "}",
+                  "",
+                  "// Test 1",
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "// Test 2",
+                  "pm.test(\"Valid JWT access token received\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.accessToken).to.be.a(\"string\");",
+                  "    pm.expect(body.accessToken.split(\".\")).to.have.lengthOf(3);",
+                  "});",
+                  "",
+                  "// Test 3",
+                  "pm.test(\"Token type is Bearer\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.tokenType).to.eql(\"Bearer\");",
+                  "});",
+                  "",
+                  "// Test 4",
+                  "pm.test(\"Token expiration is 3600 seconds\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.expiresIn).to.eql(3600);",
+                  "});",
+                  "",
+                  "// Test 5",
+                  "pm.test(\"User A token stored successfully\", function () {",
+                  "    const body = pm.response.json();",
+                  "    const storedToken = pm.collectionVariables.get(\"tokenA\");",
+                  "",
+                  "    pm.expect(storedToken).to.be.a(\"string\");",
+                  "    pm.expect(storedToken).to.not.eql(\"\");",
+                  "    pm.expect(storedToken).to.eql(body.accessToken);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"email\": \"{{userAEmail}}\",\r\n  \"password\": \"{{testPassword}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PM04 - Login User B 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"tokenB\", \"\");",
+                  "",
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Valid JWT access token received\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.accessToken).to.be.a(\"string\");",
+                  "    pm.expect(body.accessToken.split(\".\")).to.have.lengthOf(3);",
+                  "});",
+                  "",
+                  "pm.test(\"Token type is Bearer\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.tokenType).to.eql(\"Bearer\");",
+                  "});",
+                  "",
+                  "pm.test(\"Token expiration is 3600 seconds\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.expiresIn).to.eql(3600);",
+                  "});",
+                  "",
+                  "pm.test(\"User B token stored successfully\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.accessToken).to.be.a(\"string\");",
+                  "    pm.expect(body.accessToken.split(\".\")).to.have.lengthOf(3);",
+                  "    pm.expect(body.tokenType).to.eql(\"Bearer\");",
+                  "",
+                  "    pm.collectionVariables.set(\"tokenB\", body.accessToken);",
+                  "",
+                  "    pm.expect(pm.collectionVariables.get(\"tokenB\"))",
+                  "        .to.eql(body.accessToken);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"email\": \"{{userBEmail}}\",\r\n    \"password\": \"{{testPassword}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02 - Create Categories",
+      "item": [
+        {
+          "name": "PM05 - Create Expense Category 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"expenseCategoryId\", \"\");",
+                  "",
+                  "pm.test(\"Status code is 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Category ID is valid\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.id).to.be.a(\"number\");",
+                  "    pm.expect(body.id).to.be.above(0);",
+                  "});",
+                  "",
+                  "pm.test(\"Expense category details are correct\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.name).to.eql(\"Food\");",
+                  "    pm.expect(body.type).to.eql(\"EXPENSE\");",
+                  "    pm.expect(body.description)",
+                  "        .to.eql(\"Daily food and restaurant expenses\");",
+                  "});",
+                  "",
+                  "pm.test(\"Category timestamps are present\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.createdAt).to.be.a(\"string\");",
+                  "    pm.expect(body.updatedAt).to.be.a(\"string\");",
+                  "});",
+                  "",
+                  "pm.test(\"Only expected response fields are exposed\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body).to.have.all.keys(",
+                  "        \"id\",",
+                  "        \"name\",",
+                  "        \"type\",",
+                  "        \"description\",",
+                  "        \"createdAt\",",
+                  "        \"updatedAt\"",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Location header is correct\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(pm.response.headers.get(\"Location\"))",
+                  "        .to.eql(\"/api/categories/\" + body.id);",
+                  "});",
+                  "",
+                  "pm.test(\"Expense category ID stored successfully\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.id).to.be.a(\"number\");",
+                  "    pm.expect(body.id).to.be.above(0);",
+                  "",
+                  "    pm.collectionVariables.set(",
+                  "        \"expenseCategoryId\",",
+                  "        String(body.id)",
+                  "    );",
+                  "",
+                  "    pm.expect(",
+                  "        pm.collectionVariables.get(\"expenseCategoryId\")",
+                  "    ).to.eql(String(body.id));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\": \"Food\",\r\n    \"type\": \"EXPENSE\",\r\n    \"description\": \"Daily food and restaurant expenses\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PM06 - Create Income Category 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"incomeCategoryId\", \"\");",
+                  "",
+                  "pm.test(\"Status code is 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Category ID is valid\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.id).to.be.a(\"number\");",
+                  "    pm.expect(body.id).to.be.above(0);",
+                  "});",
+                  "",
+                  "pm.test(\"Income category details are correct\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.name).to.eql(\"Salary\");",
+                  "    pm.expect(body.type).to.eql(\"INCOME\");",
+                  "    pm.expect(body.description)",
+                  "        .to.eql(\"Monthly salary income\");",
+                  "});",
+                  "",
+                  "pm.test(\"Category timestamps are present\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.createdAt).to.be.a(\"string\");",
+                  "    pm.expect(body.updatedAt).to.be.a(\"string\");",
+                  "});",
+                  "",
+                  "pm.test(\"Only expected response fields are exposed\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body).to.have.all.keys(",
+                  "        \"id\",",
+                  "        \"name\",",
+                  "        \"type\",",
+                  "        \"description\",",
+                  "        \"createdAt\",",
+                  "        \"updatedAt\"",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Location header is correct\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(pm.response.headers.get(\"Location\"))",
+                  "        .to.eql(\"/api/categories/\" + body.id);",
+                  "});",
+                  "",
+                  "pm.test(\"Income category ID stored successfully\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.id).to.be.a(\"number\");",
+                  "    pm.expect(body.id).to.be.above(0);",
+                  "",
+                  "    pm.collectionVariables.set(",
+                  "        \"incomeCategoryId\",",
+                  "        String(body.id)",
+                  "    );",
+                  "",
+                  "    pm.expect(",
+                  "        pm.collectionVariables.get(\"incomeCategoryId\")",
+                  "    ).to.eql(String(body.id));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\": \"Salary\",\r\n    \"type\": \"INCOME\",\r\n    \"description\": \"Monthly salary income\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PM07 - Create Duplicate Category 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 409 Conflict\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "",
+                  "pm.test(\"Duplicate category error is correct\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.status).to.eql(409);",
+                  "    pm.expect(body.error).to.eql(\"Conflict\");",
+                  "    pm.expect(body.message).to.eql(",
+                  "        \"Category with this name and type already exists\"",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Error response structure is correct\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body).to.have.all.keys(",
+                  "        \"timestamp\",",
+                  "        \"status\",",
+                  "        \"error\",",
+                  "        \"message\",",
+                  "        \"path\",",
+                  "        \"fieldErrors\"",
+                  "    );",
+                  "",
+                  "    pm.expect(body.timestamp).to.be.a(\"string\");",
+                  "    pm.expect(body.path).to.eql(\"/api/categories\");",
+                  "    pm.expect(body.fieldErrors).to.be.an(\"array\").that.is.empty;",
+                  "});",
+                  "",
+                  "pm.test(\"Internal database details are not exposed\", function () {",
+                  "    const response = pm.response.text();",
+                  "",
+                  "    pm.expect(response).to.not.include(",
+                  "        \"uk_categories_user_name_type\"",
+                  "    );",
+                  "    pm.expect(response).to.not.include(\"SQLState\");",
+                  "    pm.expect(response).to.not.include(\"password\");",
+                  "    pm.expect(response).to.not.include(\"stackTrace\");",
+                  "});",
+                  "",
+                  "pm.test(\"Original category ID remains unchanged\", function () {",
+                  "    pm.expect(",
+                  "        pm.collectionVariables.get(\"expenseCategoryId\")",
+                  "    ).to.eql(\"1\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\": \"Food\",\r\n    \"type\": \"EXPENSE\",\r\n    \"description\": \"Duplicate food category\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PM08 - Case Insensitive Duplicate 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 409 Conflict\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "",
+                  "pm.test(\"Case insensitive duplicate is rejected\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.status).to.eql(409);",
+                  "    pm.expect(body.error).to.eql(\"Conflict\");",
+                  "    pm.expect(body.message).to.eql(",
+                  "        \"Category with this name and type already exists\"",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Error response structure is correct\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body).to.have.all.keys(",
+                  "        \"timestamp\",",
+                  "        \"status\",",
+                  "        \"error\",",
+                  "        \"message\",",
+                  "        \"path\",",
+                  "        \"fieldErrors\"",
+                  "    );",
+                  "",
+                  "    pm.expect(body.timestamp).to.be.a(\"string\");",
+                  "    pm.expect(body.path).to.eql(\"/api/categories\");",
+                  "    pm.expect(body.fieldErrors).to.be.an(\"array\").that.is.empty;",
+                  "});",
+                  "",
+                  "pm.test(\"Internal database details are not exposed\", function () {",
+                  "    const response = pm.response.text();",
+                  "",
+                  "    pm.expect(response).to.not.include(",
+                  "        \"uk_categories_user_name_type\"",
+                  "    );",
+                  "    pm.expect(response).to.not.include(\"SQLState\");",
+                  "    pm.expect(response).to.not.include(\"password\");",
+                  "    pm.expect(response).to.not.include(\"stackTrace\");",
+                  "});",
+                  "",
+                  "pm.test(\"Stored expense category ID remains unchanged\", function () {",
+                  "    pm.expect(",
+                  "        pm.collectionVariables.get(\"expenseCategoryId\")",
+                  "    ).to.eql(\"1\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\": \"  fOoD  \",\r\n    \"type\": \"EXPENSE\",\r\n    \"description\": \"Testing case insensitive duplicate prevention\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PM09 - Same Name Different Type 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Same name with different type is allowed\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.name).to.eql(\"Food\");",
+                  "    pm.expect(body.type).to.eql(\"INCOME\");",
+                  "    pm.expect(body.description).to.eql(",
+                  "        \"Income from food-related activities\"",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"New category has a different ID\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.id).to.be.a(\"number\");",
+                  "    pm.expect(body.id).to.be.above(0);",
+                  "",
+                  "    pm.expect(String(body.id)).to.not.eql(",
+                  "        pm.collectionVariables.get(\"expenseCategoryId\")",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Category response structure is correct\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body).to.have.all.keys(",
+                  "        \"id\",",
+                  "        \"name\",",
+                  "        \"type\",",
+                  "        \"description\",",
+                  "        \"createdAt\",",
+                  "        \"updatedAt\"",
+                  "    );",
+                  "",
+                  "    pm.expect(body.createdAt).to.be.a(\"string\");",
+                  "    pm.expect(body.updatedAt).to.be.a(\"string\");",
+                  "});",
+                  "",
+                  "pm.test(\"Location header is correct\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(pm.response.headers.get(\"Location\"))",
+                  "        .to.eql(\"/api/categories/\" + body.id);",
+                  "});",
+                  "",
+                  "pm.test(\"Sensitive information is not exposed\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body).to.not.have.property(\"password\");",
+                  "    pm.expect(body).to.not.have.property(\"user\");",
+                  "    pm.expect(body).to.not.have.property(\"userId\");",
+                  "});",
+                  "",
+                  "pm.test(\"Same name category ID stored successfully\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.id).to.be.a(\"number\");",
+                  "    pm.expect(body.id).to.be.above(0);",
+                  "",
+                  "    pm.collectionVariables.set(",
+                  "        \"sameNameCategoryId\",",
+                  "        String(body.id)",
+                  "    );",
+                  "",
+                  "    pm.expect(",
+                  "        pm.collectionVariables.get(\"sameNameCategoryId\")",
+                  "    ).to.eql(String(body.id));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\": \"Food\",\r\n    \"type\": \"INCOME\",\r\n    \"description\": \"Income from food-related activities\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PM10 - Different User Same Category 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Different user can create same category\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.name).to.eql(\"Food\");",
+                  "    pm.expect(body.type).to.eql(\"EXPENSE\");",
+                  "    pm.expect(body.description).to.eql(",
+                  "        \"User B personal food expenses\"",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"User B category has a different ID\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.id).to.be.a(\"number\");",
+                  "    pm.expect(body.id).to.be.above(0);",
+                  "",
+                  "    pm.expect(String(body.id)).to.not.eql(",
+                  "        pm.collectionVariables.get(\"expenseCategoryId\")",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Category response structure is correct\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body).to.have.all.keys(",
+                  "        \"id\",",
+                  "        \"name\",",
+                  "        \"type\",",
+                  "        \"description\",",
+                  "        \"createdAt\",",
+                  "        \"updatedAt\"",
+                  "    );",
+                  "",
+                  "    pm.expect(body.createdAt).to.be.a(\"string\");",
+                  "    pm.expect(body.updatedAt).to.be.a(\"string\");",
+                  "});",
+                  "",
+                  "pm.test(\"Location header is correct\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(pm.response.headers.get(\"Location\"))",
+                  "        .to.eql(\"/api/categories/\" + body.id);",
+                  "});",
+                  "",
+                  "pm.test(\"Sensitive information is not exposed\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body).to.not.have.property(\"password\");",
+                  "    pm.expect(body).to.not.have.property(\"user\");",
+                  "    pm.expect(body).to.not.have.property(\"userId\");",
+                  "});",
+                  "",
+                  "pm.test(\"User B category ID stored successfully\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.id).to.be.a(\"number\");",
+                  "    pm.expect(body.id).to.be.above(0);",
+                  "",
+                  "    pm.collectionVariables.set(",
+                  "        \"userBCategoryId\",",
+                  "        String(body.id)",
+                  "    );",
+                  "",
+                  "    pm.expect(",
+                  "        pm.collectionVariables.get(\"userBCategoryId\")",
+                  "    ).to.eql(String(body.id));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenB}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\": \"Food\",\r\n    \"type\": \"EXPENSE\",\r\n    \"description\": \"User B personal food expenses\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03 - List and Filter Categories",
+      "item": [
+        {
+          "name": "PM11 - List User A Categories 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is an array\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"User A has exactly three categories\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body).to.have.lengthOf(3);",
+                  "});",
+                  "",
+                  "pm.test(\"All User A categories are returned\", function () {",
+                  "    const body = pm.response.json();",
+                  "    const ids = body.map(category => String(category.id));",
+                  "",
+                  "    pm.expect(ids).to.have.members([",
+                  "        pm.collectionVariables.get(\"expenseCategoryId\"),",
+                  "        pm.collectionVariables.get(\"incomeCategoryId\"),",
+                  "        pm.collectionVariables.get(\"sameNameCategoryId\")",
+                  "    ]);",
+                  "});",
+                  "",
+                  "pm.test(\"User B category is not exposed\", function () {",
+                  "    const body = pm.response.json();",
+                  "    const ids = body.map(category => String(category.id));",
+                  "",
+                  "    pm.expect(ids).to.not.include(",
+                  "        pm.collectionVariables.get(\"userBCategoryId\")",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Categories are sorted by name and ID\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.map(category => category.name))",
+                  "        .to.eql([\"Food\", \"Food\", \"Salary\"]);",
+                  "",
+                  "    pm.expect(body[0].id).to.be.below(body[1].id);",
+                  "});",
+                  "",
+                  "pm.test(\"Response contains only safe category fields\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    body.forEach(category => {",
+                  "        pm.expect(category).to.have.all.keys(",
+                  "            \"id\",",
+                  "            \"name\",",
+                  "            \"type\",",
+                  "            \"description\",",
+                  "            \"createdAt\",",
+                  "            \"updatedAt\"",
+                  "        );",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PM12 - List User B Categories 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is an array\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"User B has exactly one category\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body).to.have.lengthOf(1);",
+                  "});",
+                  "",
+                  "pm.test(\"Correct User B category is returned\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(String(body[0].id)).to.eql(",
+                  "        pm.collectionVariables.get(\"userBCategoryId\")",
+                  "    );",
+                  "",
+                  "    pm.expect(body[0].name).to.eql(\"Food\");",
+                  "    pm.expect(body[0].type).to.eql(\"EXPENSE\");",
+                  "    pm.expect(body[0].description).to.eql(",
+                  "        \"User B personal food expenses\"",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"User A categories are not exposed\", function () {",
+                  "    const body = pm.response.json();",
+                  "    const ids = body.map(category => String(category.id));",
+                  "",
+                  "    const userAIds = [",
+                  "        pm.collectionVariables.get(\"expenseCategoryId\"),",
+                  "        pm.collectionVariables.get(\"incomeCategoryId\"),",
+                  "        pm.collectionVariables.get(\"sameNameCategoryId\")",
+                  "    ];",
+                  "",
+                  "    userAIds.forEach(id => {",
+                  "        pm.expect(ids).to.not.include(id);",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"Response structure is correct\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body[0]).to.have.all.keys(",
+                  "        \"id\",",
+                  "        \"name\",",
+                  "        \"type\",",
+                  "        \"description\",",
+                  "        \"createdAt\",",
+                  "        \"updatedAt\"",
+                  "    );",
+                  "",
+                  "    pm.expect(body[0].createdAt).to.be.a(\"string\");",
+                  "    pm.expect(body[0].updatedAt).to.be.a(\"string\");",
+                  "});",
+                  "",
+                  "pm.test(\"Sensitive information is not exposed\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    body.forEach(category => {",
+                  "        pm.expect(category).to.not.have.property(\"password\");",
+                  "        pm.expect(category).to.not.have.property(\"user\");",
+                  "        pm.expect(category).to.not.have.property(\"userId\");",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenB}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PM13 - Filter Income Categories 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is an array\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"Exactly two income categories returned\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body).to.have.lengthOf(2);",
+                  "});",
+                  "",
+                  "pm.test(\"All returned categories are INCOME\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    body.forEach(category => {",
+                  "        pm.expect(category.type).to.eql(\"INCOME\");",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"Correct User A income categories returned\", function () {",
+                  "    const body = pm.response.json();",
+                  "    const ids = body.map(category => String(category.id));",
+                  "",
+                  "    pm.expect(ids).to.have.members([",
+                  "        pm.collectionVariables.get(\"incomeCategoryId\"),",
+                  "        pm.collectionVariables.get(\"sameNameCategoryId\")",
+                  "    ]);",
+                  "});",
+                  "",
+                  "pm.test(\"Expense and foreign categories are excluded\", function () {",
+                  "    const body = pm.response.json();",
+                  "    const ids = body.map(category => String(category.id));",
+                  "",
+                  "    pm.expect(ids).to.not.include(",
+                  "        pm.collectionVariables.get(\"expenseCategoryId\")",
+                  "    );",
+                  "",
+                  "    pm.expect(ids).to.not.include(",
+                  "        pm.collectionVariables.get(\"userBCategoryId\")",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Income categories are correctly sorted\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.map(category => category.name))",
+                  "        .to.eql([\"Food\", \"Salary\"]);",
+                  "});",
+                  "",
+                  "pm.test(\"Response contains only safe category fields\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    body.forEach(category => {",
+                  "        pm.expect(category).to.have.all.keys(",
+                  "            \"id\",",
+                  "            \"name\",",
+                  "            \"type\",",
+                  "            \"description\",",
+                  "            \"createdAt\",",
+                  "            \"updatedAt\"",
+                  "        );",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/categories?type=INCOME",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories"
+              ],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "INCOME"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PM14 - Filter Expense Categories 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is a JSON array\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"Exactly one expense category is returned\", function () {",
+                  "    pm.expect(pm.response.json()).to.have.lengthOf(1);",
+                  "});",
+                  "",
+                  "pm.test(\"All categories are EXPENSE type\", function () {",
+                  "    pm.response.json().forEach(category => {",
+                  "        pm.expect(category.type).to.eql(\"EXPENSE\");",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"Correct expense category is returned\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(String(body[0].id)).to.eql(",
+                  "        pm.collectionVariables.get(\"expenseCategoryId\")",
+                  "    );",
+                  "",
+                  "    pm.expect(body[0].name).to.eql(\"Food\");",
+                  "});",
+                  "",
+                  "pm.test(\"Income categories are excluded\", function () {",
+                  "    const ids = pm.response.json().map(",
+                  "        category => String(category.id)",
+                  "    );",
+                  "",
+                  "    pm.expect(ids).to.not.include(",
+                  "        pm.collectionVariables.get(\"incomeCategoryId\")",
+                  "    );",
+                  "",
+                  "    pm.expect(ids).to.not.include(",
+                  "        pm.collectionVariables.get(\"sameNameCategoryId\")",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"User B category is excluded\", function () {",
+                  "    const ids = pm.response.json().map(",
+                  "        category => String(category.id)",
+                  "    );",
+                  "",
+                  "    pm.expect(ids).to.not.include(",
+                  "        pm.collectionVariables.get(\"userBCategoryId\")",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Response contains only safe category fields\", function () {",
+                  "    pm.response.json().forEach(category => {",
+                  "        pm.expect(category).to.have.all.keys(",
+                  "            \"id\",",
+                  "            \"name\",",
+                  "            \"type\",",
+                  "            \"description\",",
+                  "            \"createdAt\",",
+                  "            \"updatedAt\"",
+                  "        );",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/categories?type=EXPENSE",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories"
+              ],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "EXPENSE"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PM15 - Invalid Category Type Filter 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is a JSON object\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.an(\"object\");",
+                  "});",
+                  "",
+                  "pm.test(\"Correct error status and type\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.status).to.eql(400);",
+                  "    pm.expect(body.error).to.eql(\"Bad Request\");",
+                  "});",
+                  "",
+                  "pm.test(\"Error message is available\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.message).to.be.a(\"string\");",
+                  "    pm.expect(body.message).to.not.be.empty;",
+                  "});",
+                  "",
+                  "pm.test(\"Correct error response structure\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body).to.have.all.keys(",
+                  "        \"timestamp\",",
+                  "        \"status\",",
+                  "        \"error\",",
+                  "        \"message\",",
+                  "        \"path\",",
+                  "        \"fieldErrors\"",
+                  "    );",
+                  "",
+                  "    pm.expect(body.path).to.eql(\"/api/categories\");",
+                  "    pm.expect(body.fieldErrors).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"Internal implementation details are not exposed\", function () {",
+                  "    const response = pm.response.text();",
+                  "",
+                  "    pm.expect(response).to.not.include(\"stackTrace\");",
+                  "    pm.expect(response).to.not.include(\"SQLState\");",
+                  "    pm.expect(response).to.not.include(\"password\");",
+                  "    pm.expect(response).to.not.include(\"java.lang.\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/categories?type=INVALID",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories"
+              ],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "INVALID"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "04 - Retrieve Category",
+      "item": [
+        {
+          "name": "PM16 - Retrieve Own Category 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is a JSON object\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.an(\"object\");",
+                  "});",
+                  "",
+                  "pm.test(\"Correct category ID is returned\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(String(body.id)).to.eql(",
+                  "        pm.collectionVariables.get(\"expenseCategoryId\")",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Correct category details are returned\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.name).to.eql(\"Food\");",
+                  "    pm.expect(body.type).to.eql(\"EXPENSE\");",
+                  "    pm.expect(body.description).to.eql(",
+                  "        \"Daily food and restaurant expenses\"",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Category timestamps are available\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.createdAt).to.be.a(\"string\");",
+                  "    pm.expect(body.updatedAt).to.be.a(\"string\");",
+                  "});",
+                  "",
+                  "pm.test(\"Response contains only safe category fields\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body).to.have.all.keys(",
+                  "        \"id\",",
+                  "        \"name\",",
+                  "        \"type\",",
+                  "        \"description\",",
+                  "        \"createdAt\",",
+                  "        \"updatedAt\"",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Sensitive information is not exposed\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body).to.not.have.property(\"password\");",
+                  "    pm.expect(body).to.not.have.property(\"user\");",
+                  "    pm.expect(body).to.not.have.property(\"userId\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/categories/{{expenseCategoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories",
+                "{{expenseCategoryId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PM17 - Retrieve Nonexistent Category 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404 Not Found\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is a JSON object\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.an(\"object\");",
+                  "});",
+                  "",
+                  "pm.test(\"Correct error status and type\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.status).to.eql(404);",
+                  "    pm.expect(body.error).to.eql(\"Not Found\");",
+                  "});",
+                  "",
+                  "pm.test(\"Correct error message\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.message).to.eql(\"Category not found\");",
+                  "});",
+                  "",
+                  "pm.test(\"Correct error response structure\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body).to.have.all.keys(",
+                  "        \"timestamp\",",
+                  "        \"status\",",
+                  "        \"error\",",
+                  "        \"message\",",
+                  "        \"path\",",
+                  "        \"fieldErrors\"",
+                  "    );",
+                  "",
+                  "    pm.expect(body.path).to.eql(\"/api/categories/999999\");",
+                  "    pm.expect(body.fieldErrors).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"Internal implementation details are not exposed\", function () {",
+                  "    const response = pm.response.text();",
+                  "",
+                  "    pm.expect(response).to.not.include(\"stackTrace\");",
+                  "    pm.expect(response).to.not.include(\"SQLState\");",
+                  "    pm.expect(response).to.not.include(\"password\");",
+                  "    pm.expect(response).to.not.include(\"java.lang.\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/categories/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories",
+                "999999"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "05 - Update Category",
+      "item": [
+        {
+          "name": "PM18 - Update Own Category 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is a JSON object\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.an(\"object\");",
+                  "});",
+                  "",
+                  "pm.test(\"Original category ID remains unchanged\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(String(body.id)).to.eql(",
+                  "        pm.collectionVariables.get(\"expenseCategoryId\")",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Category name is updated successfully\", function () {",
+                  "    pm.expect(pm.response.json().name).to.eql(",
+                  "        \"Food and Dining\"",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Category type remains EXPENSE\", function () {",
+                  "    pm.expect(pm.response.json().type).to.eql(\"EXPENSE\");",
+                  "});",
+                  "",
+                  "pm.test(\"Category description is updated successfully\", function () {",
+                  "    pm.expect(pm.response.json().description).to.eql(",
+                  "        \"Updated food and restaurant expenses\"",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Original creation timestamp is preserved\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.createdAt).to.eql(",
+                  "        \"2026-12-18T20:05:01.691932\"",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Updated timestamp is later than creation timestamp\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(Date.parse(body.updatedAt)).to.be.above(",
+                  "        Date.parse(body.createdAt)",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Response contains only safe category fields\", function () {",
+                  "    pm.expect(pm.response.json()).to.have.all.keys(",
+                  "        \"id\",",
+                  "        \"name\",",
+                  "        \"type\",",
+                  "        \"description\",",
+                  "        \"createdAt\",",
+                  "        \"updatedAt\"",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Sensitive information is not exposed\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body).to.not.have.property(\"password\");",
+                  "    pm.expect(body).to.not.have.property(\"user\");",
+                  "    pm.expect(body).to.not.have.property(\"userId\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\": \"Food and Dining\",\r\n    \"type\": \"EXPENSE\",\r\n    \"description\": \"Updated food and restaurant expenses\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/categories/{{expenseCategoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories",
+                "{{expenseCategoryId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PM19 - Update Invalid Category 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is a JSON object\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.an(\"object\");",
+                  "});",
+                  "",
+                  "pm.test(\"Correct error status and type\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.status).to.eql(400);",
+                  "    pm.expect(body.error).to.eql(\"Bad Request\");",
+                  "});",
+                  "",
+                  "pm.test(\"Error message is available\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.message).to.be.a(\"string\");",
+                  "    pm.expect(body.message).to.not.be.empty;",
+                  "});",
+                  "",
+                  "pm.test(\"Correct error response structure\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body).to.have.all.keys(",
+                  "        \"timestamp\",",
+                  "        \"status\",",
+                  "        \"error\",",
+                  "        \"message\",",
+                  "        \"path\",",
+                  "        \"fieldErrors\"",
+                  "    );",
+                  "",
+                  "    pm.expect(body.path).to.eql(",
+                  "        \"/api/categories/\" +",
+                  "        pm.collectionVariables.get(\"expenseCategoryId\")",
+                  "    );",
+                  "",
+                  "    pm.expect(body.fieldErrors).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"Category name validation error is returned\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    const nameError = body.fieldErrors.find(",
+                  "        error => error.field === \"name\"",
+                  "    );",
+                  "",
+                  "    pm.expect(nameError).to.exist;",
+                  "    pm.expect(nameError.message).to.eql(",
+                  "        \"Category name is required\"",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Internal implementation details are not exposed\", function () {",
+                  "    const response = pm.response.text();",
+                  "",
+                  "    pm.expect(response).to.not.include(\"stackTrace\");",
+                  "    pm.expect(response).to.not.include(\"SQLState\");",
+                  "    pm.expect(response).to.not.include(\"password\");",
+                  "    pm.expect(response).to.not.include(\"java.lang.\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\": \"\",\r\n    \"type\": \"EXPENSE\",\r\n    \"description\": \"Invalid category update test\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/categories/{{expenseCategoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories",
+                "{{expenseCategoryId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PM20 - Update Duplicate Category 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 409 Conflict\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is a JSON object\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.an(\"object\");",
+                  "});",
+                  "",
+                  "pm.test(\"Correct error status and type\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.status).to.eql(409);",
+                  "    pm.expect(body.error).to.eql(\"Conflict\");",
+                  "});",
+                  "",
+                  "pm.test(\"Correct duplicate category error message\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.message).to.eql(",
+                  "        \"Category with this name and type already exists\"",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Correct error response structure\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body).to.have.all.keys(",
+                  "        \"timestamp\",",
+                  "        \"status\",",
+                  "        \"error\",",
+                  "        \"message\",",
+                  "        \"path\",",
+                  "        \"fieldErrors\"",
+                  "    );",
+                  "",
+                  "    pm.expect(body.path).to.eql(",
+                  "        \"/api/categories/\" +",
+                  "        pm.collectionVariables.get(\"expenseCategoryId\")",
+                  "    );",
+                  "",
+                  "    pm.expect(body.fieldErrors).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"Internal database details are not exposed\", function () {",
+                  "    const response = pm.response.text();",
+                  "",
+                  "    pm.expect(response).to.not.include(",
+                  "        \"uk_categories_user_name_type\"",
+                  "    );",
+                  "",
+                  "    pm.expect(response).to.not.include(\"SQLState\");",
+                  "    pm.expect(response).to.not.include(\"password\");",
+                  "    pm.expect(response).to.not.include(\"stackTrace\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\": \"Salary\",\r\n    \"type\": \"INCOME\",\r\n    \"description\": \"Testing duplicate category update\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/categories/{{expenseCategoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories",
+                "{{expenseCategoryId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PM21 - Update Nonexistent Category 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404 Not Found\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is a JSON object\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.an(\"object\");",
+                  "});",
+                  "",
+                  "pm.test(\"Correct error status and type\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.status).to.eql(404);",
+                  "    pm.expect(body.error).to.eql(\"Not Found\");",
+                  "});",
+                  "",
+                  "pm.test(\"Correct category not found error message\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.message).to.eql(\"Category not found\");",
+                  "});",
+                  "",
+                  "pm.test(\"Correct error response structure\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body).to.have.all.keys(",
+                  "        \"timestamp\",",
+                  "        \"status\",",
+                  "        \"error\",",
+                  "        \"message\",",
+                  "        \"path\",",
+                  "        \"fieldErrors\"",
+                  "    );",
+                  "",
+                  "    pm.expect(body.path).to.eql(\"/api/categories/999999\");",
+                  "    pm.expect(body.fieldErrors).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"Internal implementation details are not exposed\", function () {",
+                  "    const response = pm.response.text();",
+                  "",
+                  "    pm.expect(response).to.not.include(\"stackTrace\");",
+                  "    pm.expect(response).to.not.include(\"SQLState\");",
+                  "    pm.expect(response).to.not.include(\"password\");",
+                  "    pm.expect(response).to.not.include(\"java.lang.\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\": \"Nonexistent Category\",\r\n    \"type\": \"EXPENSE\",\r\n    \"description\": \"Testing update of a nonexistent category\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/categories/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories",
+                "999999"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "06 - Delete Category",
+      "item": [
+        {
+          "name": "PM22 - Delete Own Category 204",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204 No Content\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "",
+                  "pm.test(\"Response body is empty\", function () {",
+                  "    pm.expect(pm.response.text()).to.eql(\"\");",
+                  "});",
+                  "",
+                  "pm.test(\"Response time is below 2000 ms\", function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+                  "});",
+                  "",
+                  "pm.test(\"Deleted category ID is retained for verification\", function () {",
+                  "    const categoryId = pm.collectionVariables.get(",
+                  "        \"sameNameCategoryId\"",
+                  "    );",
+                  "",
+                  "    pm.expect(categoryId).to.be.a(\"string\");",
+                  "    pm.expect(Number(categoryId)).to.be.above(0);",
+                  "});",
+                  "",
+                  "pm.test(\"Other category ID variables are preserved\", function () {",
+                  "    const deletedId = pm.collectionVariables.get(",
+                  "        \"sameNameCategoryId\"",
+                  "    );",
+                  "",
+                  "    [",
+                  "        \"expenseCategoryId\",",
+                  "        \"incomeCategoryId\",",
+                  "        \"userBCategoryId\"",
+                  "    ].forEach(function (key) {",
+                  "        const id = pm.collectionVariables.get(key);",
+                  "",
+                  "        pm.expect(id).to.be.a(\"string\");",
+                  "        pm.expect(Number(id)).to.be.above(0);",
+                  "        pm.expect(id).to.not.eql(deletedId);",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/categories/{{sameNameCategoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories",
+                "{{sameNameCategoryId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PM23 - Delete Nonexistent Category 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404 Not Found\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is a JSON object\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.an(\"object\");",
+                  "});",
+                  "",
+                  "pm.test(\"Correct error status and type\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.status).to.eql(404);",
+                  "    pm.expect(body.error).to.eql(\"Not Found\");",
+                  "});",
+                  "",
+                  "pm.test(\"Correct category not found error message\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.message).to.eql(\"Category not found\");",
+                  "});",
+                  "",
+                  "pm.test(\"Correct error response structure\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body).to.have.all.keys(",
+                  "        \"timestamp\",",
+                  "        \"status\",",
+                  "        \"error\",",
+                  "        \"message\",",
+                  "        \"path\",",
+                  "        \"fieldErrors\"",
+                  "    );",
+                  "",
+                  "    pm.expect(body.path).to.eql(\"/api/categories/999999\");",
+                  "    pm.expect(body.fieldErrors).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"Internal implementation details are not exposed\", function () {",
+                  "    const response = pm.response.text();",
+                  "",
+                  "    pm.expect(response).to.not.include(\"stackTrace\");",
+                  "    pm.expect(response).to.not.include(\"SQLState\");",
+                  "    pm.expect(response).to.not.include(\"password\");",
+                  "    pm.expect(response).to.not.include(\"java.lang.\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/categories/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories",
+                "999999"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PM24 - Retrieve Deleted Category 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404 Not Found\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is a JSON object\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.an(\"object\");",
+                  "});",
+                  "",
+                  "pm.test(\"Correct error status and type\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.status).to.eql(404);",
+                  "    pm.expect(body.error).to.eql(\"Not Found\");",
+                  "});",
+                  "",
+                  "pm.test(\"Correct category not found error message\", function () {",
+                  "    pm.expect(pm.response.json().message)",
+                  "        .to.eql(\"Category not found\");",
+                  "});",
+                  "",
+                  "pm.test(\"Correct error response structure\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body).to.have.all.keys(",
+                  "        \"timestamp\",",
+                  "        \"status\",",
+                  "        \"error\",",
+                  "        \"message\",",
+                  "        \"path\",",
+                  "        \"fieldErrors\"",
+                  "    );",
+                  "",
+                  "    pm.expect(body.fieldErrors).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"Deleted category ID matches request path\", function () {",
+                  "    const deletedId = pm.collectionVariables.get(",
+                  "        \"sameNameCategoryId\"",
+                  "    );",
+                  "",
+                  "    pm.expect(deletedId).to.be.a(\"string\");",
+                  "    pm.expect(Number(deletedId)).to.be.above(0);",
+                  "",
+                  "    pm.expect(pm.response.json().path)",
+                  "        .to.eql(\"/api/categories/\" + deletedId);",
+                  "});",
+                  "",
+                  "pm.test(\"Internal implementation details are not exposed\", function () {",
+                  "    const response = pm.response.text();",
+                  "",
+                  "    pm.expect(response).to.not.include(\"stackTrace\");",
+                  "    pm.expect(response).to.not.include(\"SQLState\");",
+                  "    pm.expect(response).to.not.include(\"password\");",
+                  "    pm.expect(response).to.not.include(\"java.lang.\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/categories/{{sameNameCategoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories",
+                "{{sameNameCategoryId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "07 - Security and Ownership",
+      "item": [
+        {
+          "name": "PM25 - Missing JWT Token 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401 Unauthorized\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is a JSON object\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.an(\"object\");",
+                  "});",
+                  "",
+                  "pm.test(\"Correct error status and type\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.status).to.eql(401);",
+                  "    pm.expect(body.error).to.eql(\"Unauthorized\");",
+                  "});",
+                  "",
+                  "pm.test(\"Correct authentication error message\", function () {",
+                  "    pm.expect(pm.response.json().message)",
+                  "        .to.eql(\"Authentication is required\");",
+                  "});",
+                  "",
+                  "pm.test(\"Correct error response structure\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body).to.have.all.keys(",
+                  "        \"timestamp\",",
+                  "        \"status\",",
+                  "        \"error\",",
+                  "        \"message\",",
+                  "        \"path\",",
+                  "        \"fieldErrors\"",
+                  "    );",
+                  "",
+                  "    pm.expect(body.path).to.eql(\"/api/categories\");",
+                  "    pm.expect(body.fieldErrors).to.be.an(\"array\");",
+                  "    pm.expect(body.fieldErrors).to.have.lengthOf(0);",
+                  "});",
+                  "",
+                  "pm.test(\"WWW-Authenticate header is Bearer\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"WWW-Authenticate\"))",
+                  "        .to.eql(\"Bearer\");",
+                  "});",
+                  "",
+                  "pm.test(\"Internal implementation details are not exposed\", function () {",
+                  "    const response = pm.response.text();",
+                  "",
+                  "    pm.expect(response).to.not.include(\"stackTrace\");",
+                  "    pm.expect(response).to.not.include(\"SQLState\");",
+                  "    pm.expect(response).to.not.include(\"password\");",
+                  "    pm.expect(response).to.not.include(\"java.lang.\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PM26 - Invalid JWT Token 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401 Unauthorized\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is a JSON object\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.an(\"object\");",
+                  "});",
+                  "",
+                  "pm.test(\"Correct error status and type\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.status).to.eql(401);",
+                  "    pm.expect(body.error).to.eql(\"Unauthorized\");",
+                  "});",
+                  "",
+                  "pm.test(\"Authentication error message is available\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.message).to.be.a(\"string\");",
+                  "    pm.expect(body.message.trim()).to.not.eql(\"\");",
+                  "});",
+                  "",
+                  "pm.test(\"Correct error response structure\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body).to.have.all.keys(",
+                  "        \"timestamp\",",
+                  "        \"status\",",
+                  "        \"error\",",
+                  "        \"message\",",
+                  "        \"path\",",
+                  "        \"fieldErrors\"",
+                  "    );",
+                  "",
+                  "    pm.expect(body.path).to.eql(\"/api/categories\");",
+                  "    pm.expect(body.fieldErrors).to.be.an(\"array\");",
+                  "    pm.expect(body.fieldErrors).to.have.lengthOf(0);",
+                  "});",
+                  "",
+                  "pm.test(\"WWW-Authenticate header is Bearer\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"WWW-Authenticate\"))",
+                  "        .to.eql(\"Bearer\");",
+                  "});",
+                  "",
+                  "pm.test(\"Internal implementation details are not exposed\", function () {",
+                  "    const response = pm.response.text();",
+                  "",
+                  "    pm.expect(response).to.not.include(\"stackTrace\");",
+                  "    pm.expect(response).to.not.include(\"SQLState\");",
+                  "    pm.expect(response).to.not.include(\"password\");",
+                  "    pm.expect(response).to.not.include(\"java.lang.\");",
+                  "    pm.expect(response).to.not.include(\"invalid.jwt.token\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "invalid.jwt.token",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PM27 - Retrieve Another User Category 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404 Not Found\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is a JSON object\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.an(\"object\");",
+                  "});",
+                  "",
+                  "pm.test(\"Correct error status and type\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.status).to.eql(404);",
+                  "    pm.expect(body.error).to.eql(\"Not Found\");",
+                  "});",
+                  "",
+                  "pm.test(\"Correct category not found error message\", function () {",
+                  "    pm.expect(pm.response.json().message)",
+                  "        .to.eql(\"Category not found\");",
+                  "});",
+                  "",
+                  "pm.test(\"Correct error response structure\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body).to.have.all.keys(",
+                  "        \"timestamp\",",
+                  "        \"status\",",
+                  "        \"error\",",
+                  "        \"message\",",
+                  "        \"path\",",
+                  "        \"fieldErrors\"",
+                  "    );",
+                  "",
+                  "    pm.expect(body.fieldErrors).to.be.an(\"array\");",
+                  "    pm.expect(body.fieldErrors).to.have.lengthOf(0);",
+                  "});",
+                  "",
+                  "pm.test(\"Correct foreign category ID was requested\", function () {",
+                  "    const categoryId = pm.collectionVariables.get(",
+                  "        \"userBCategoryId\"",
+                  "    );",
+                  "",
+                  "    pm.expect(Number(categoryId)).to.be.above(0);",
+                  "",
+                  "    pm.expect(pm.response.json().path)",
+                  "        .to.eql(\"/api/categories/\" + categoryId);",
+                  "});",
+                  "",
+                  "pm.test(\"Foreign category details are not exposed\", function () {",
+                  "    const body = pm.response.json();",
+                  "    const response = pm.response.text();",
+                  "",
+                  "    pm.expect(body).to.not.have.property(\"name\");",
+                  "    pm.expect(body).to.not.have.property(\"description\");",
+                  "    pm.expect(body).to.not.have.property(\"user\");",
+                  "    pm.expect(body).to.not.have.property(\"userId\");",
+                  "",
+                  "    pm.expect(response).to.not.include(\"password\");",
+                  "    pm.expect(response).to.not.include(\"stackTrace\");",
+                  "    pm.expect(response).to.not.include(\"SQLState\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/categories/{{userBCategoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories",
+                "{{userBCategoryId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PM28 - Update Another User Category 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404 Not Found\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is a JSON object\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.an(\"object\");",
+                  "});",
+                  "",
+                  "pm.test(\"Correct error status and type\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.status).to.eql(404);",
+                  "    pm.expect(body.error).to.eql(\"Not Found\");",
+                  "});",
+                  "",
+                  "pm.test(\"Correct category not found error message\", function () {",
+                  "    pm.expect(pm.response.json().message)",
+                  "        .to.eql(\"Category not found\");",
+                  "});",
+                  "",
+                  "pm.test(\"Correct error response structure\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body).to.have.all.keys(",
+                  "        \"timestamp\",",
+                  "        \"status\",",
+                  "        \"error\",",
+                  "        \"message\",",
+                  "        \"path\",",
+                  "        \"fieldErrors\"",
+                  "    );",
+                  "",
+                  "    pm.expect(body.fieldErrors).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"Correct foreign category ID was requested\", function () {",
+                  "    const categoryId = pm.collectionVariables.get(",
+                  "        \"userBCategoryId\"",
+                  "    );",
+                  "",
+                  "    pm.expect(Number(categoryId)).to.be.above(0);",
+                  "",
+                  "    pm.expect(pm.response.json().path)",
+                  "        .to.eql(\"/api/categories/\" + categoryId);",
+                  "});",
+                  "",
+                  "pm.test(\"Foreign category details are not exposed\", function () {",
+                  "    const body = pm.response.json();",
+                  "    const response = pm.response.text();",
+                  "",
+                  "    pm.expect(body).to.not.have.property(\"name\");",
+                  "    pm.expect(body).to.not.have.property(\"description\");",
+                  "    pm.expect(body).to.not.have.property(\"user\");",
+                  "    pm.expect(body).to.not.have.property(\"userId\");",
+                  "",
+                  "    pm.expect(response).to.not.include(\"password\");",
+                  "    pm.expect(response).to.not.include(\"stackTrace\");",
+                  "    pm.expect(response).to.not.include(\"SQLState\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\": \"Unauthorized Update\",\r\n    \"type\": \"EXPENSE\",\r\n    \"description\": \"Attempt to update another user's category\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/categories/{{userBCategoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories",
+                "{{userBCategoryId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PM29 - Delete Another User Category 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404 Not Found\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is a JSON object\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.an(\"object\");",
+                  "});",
+                  "",
+                  "pm.test(\"Correct error status and type\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.status).to.eql(404);",
+                  "    pm.expect(body.error).to.eql(\"Not Found\");",
+                  "});",
+                  "",
+                  "pm.test(\"Correct category not found error message\", function () {",
+                  "    pm.expect(pm.response.json().message)",
+                  "        .to.eql(\"Category not found\");",
+                  "});",
+                  "",
+                  "pm.test(\"Correct error response structure\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body).to.have.all.keys(",
+                  "        \"timestamp\",",
+                  "        \"status\",",
+                  "        \"error\",",
+                  "        \"message\",",
+                  "        \"path\",",
+                  "        \"fieldErrors\"",
+                  "    );",
+                  "",
+                  "    pm.expect(body.fieldErrors).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"Correct foreign category ID was requested\", function () {",
+                  "    const categoryId = pm.collectionVariables.get(",
+                  "        \"userBCategoryId\"",
+                  "    );",
+                  "",
+                  "    pm.expect(Number(categoryId)).to.be.above(0);",
+                  "",
+                  "    pm.expect(pm.response.json().path)",
+                  "        .to.eql(\"/api/categories/\" + categoryId);",
+                  "});",
+                  "",
+                  "pm.test(\"Foreign category details are not exposed\", function () {",
+                  "    const body = pm.response.json();",
+                  "    const response = pm.response.text();",
+                  "",
+                  "    pm.expect(body).to.not.have.property(\"name\");",
+                  "    pm.expect(body).to.not.have.property(\"description\");",
+                  "    pm.expect(body).to.not.have.property(\"user\");",
+                  "    pm.expect(body).to.not.have.property(\"userId\");",
+                  "",
+                  "    pm.expect(response).to.not.include(\"password\");",
+                  "    pm.expect(response).to.not.include(\"stackTrace\");",
+                  "    pm.expect(response).to.not.include(\"SQLState\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/categories/{{userBCategoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories",
+                "{{userBCategoryId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PM30 - Verify User B Category Remains Unchanged 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is a JSON object\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.an(\"object\");",
+                  "});",
+                  "",
+                  "pm.test(\"User B category still exists\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    const categoryId = pm.collectionVariables.get(",
+                  "        \"userBCategoryId\"",
+                  "    );",
+                  "",
+                  "    pm.expect(body.id).to.eql(Number(categoryId));",
+                  "});",
+                  "",
+                  "pm.test(\"Original category name is preserved\", function () {",
+                  "    pm.expect(pm.response.json().name).to.eql(\"Food\");",
+                  "});",
+                  "",
+                  "pm.test(\"Original category type is preserved\", function () {",
+                  "    pm.expect(pm.response.json().type).to.eql(\"EXPENSE\");",
+                  "});",
+                  "",
+                  "pm.test(\"Unauthorized update was not applied\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.name).to.not.eql(\"Unauthorized Update\");",
+                  "",
+                  "    pm.expect(body.description).to.not.eql(",
+                  "        \"Attempt to update another user's category\"",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Category timestamps are unchanged\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body.createdAt).to.be.a(\"string\");",
+                  "    pm.expect(body.updatedAt).to.eql(body.createdAt);",
+                  "});",
+                  "",
+                  "pm.test(\"Response contains only safe category fields\", function () {",
+                  "    pm.expect(pm.response.json()).to.have.all.keys(",
+                  "        \"id\",",
+                  "        \"name\",",
+                  "        \"type\",",
+                  "        \"description\",",
+                  "        \"createdAt\",",
+                  "        \"updatedAt\"",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Sensitive information is not exposed\", function () {",
+                  "    const body = pm.response.json();",
+                  "",
+                  "    pm.expect(body).to.not.have.property(\"password\");",
+                  "    pm.expect(body).to.not.have.property(\"user\");",
+                  "    pm.expect(body).to.not.have.property(\"userId\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenB}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/categories/{{userBCategoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories",
+                "{{userBCategoryId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8081"
+    },
+    {
+      "key": "userAEmail",
+      "value": "phase4-user-a@example.com"
+    },
+    {
+      "key": "userBEmail",
+      "value": "phase4-user-b@example.com"
+    },
+    {
+      "key": "testPassword",
+      "value": "Password1!"
+    },
+    {
+      "key": "tokenA",
+      "value": ""
+    },
+    {
+      "key": "tokenB",
+      "value": ""
+    },
+    {
+      "key": "expenseCategoryId",
+      "value": ""
+    },
+    {
+      "key": "incomeCategoryId",
+      "value": ""
+    },
+    {
+      "key": "userBCategoryId",
+      "value": ""
+    },
+    {
+      "key": "sameNameCategoryId",
+      "value": ""
+    }
+  ]
+}
