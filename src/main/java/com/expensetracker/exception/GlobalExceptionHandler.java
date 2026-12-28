@@ -18,6 +18,7 @@ import org.springframework.web.method.annotation.HandlerMethodValidationExceptio
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import com.expensetracker.dto.response.ErrorResponse;
+import com.expensetracker.dto.response.ErrorResponse.FieldErrorDetail;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -61,6 +62,63 @@ public class GlobalExceptionHandler {
 				"Not Found",
 				exception.getMessage(),
 				request.getRequestURI()));
+	}
+
+	@ExceptionHandler(TransactionNotFoundException.class)
+	public ResponseEntity<ErrorResponse> handleTransactionNotFound(
+			TransactionNotFoundException exception,
+			HttpServletRequest request) {
+		return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ErrorResponse.of(
+				HttpStatus.NOT_FOUND.value(),
+				"Not Found",
+				exception.getMessage(),
+				request.getRequestURI()));
+	}
+
+	@ExceptionHandler(TransactionTypeMismatchException.class)
+	public ResponseEntity<ErrorResponse> handleTransactionTypeMismatch(
+			TransactionTypeMismatchException exception,
+			HttpServletRequest request) {
+		return ResponseEntity.badRequest().body(ErrorResponse.of(
+				HttpStatus.BAD_REQUEST.value(),
+				"Bad Request",
+				exception.getMessage(),
+				request.getRequestURI()));
+	}
+
+	@ExceptionHandler(InvalidTransactionIdException.class)
+	public ResponseEntity<ErrorResponse> handleInvalidTransactionId(
+			InvalidTransactionIdException exception,
+			HttpServletRequest request) {
+		return ResponseEntity.badRequest().body(ErrorResponse.of(
+				HttpStatus.BAD_REQUEST.value(),
+				"Bad Request",
+				exception.getMessage(),
+				request.getRequestURI()));
+	}
+
+	@ExceptionHandler(InvalidTransactionFilterException.class)
+	public ResponseEntity<ErrorResponse> handleInvalidTransactionFilter(
+			InvalidTransactionFilterException exception,
+			HttpServletRequest request) {
+		return ResponseEntity.badRequest().body(ErrorResponse.withFieldErrors(
+				HttpStatus.BAD_REQUEST.value(),
+				"Bad Request",
+				exception.getMessage(),
+				request.getRequestURI(),
+				toTransactionFieldErrors(exception.errors())));
+	}
+
+	@ExceptionHandler(InvalidTransactionRequestException.class)
+	public ResponseEntity<ErrorResponse> handleInvalidTransactionRequest(
+			InvalidTransactionRequestException exception,
+			HttpServletRequest request) {
+		return ResponseEntity.badRequest().body(ErrorResponse.withFieldErrors(
+				HttpStatus.BAD_REQUEST.value(),
+				"Bad Request",
+				exception.getMessage(),
+				request.getRequestURI(),
+				toTransactionFieldErrors(exception.errors())));
 	}
 
 	@ExceptionHandler(DuplicateCategoryException.class)
@@ -180,6 +238,18 @@ public class GlobalExceptionHandler {
 				? "Password does not meet requirements"
 				: fieldError.getDefaultMessage();
 		return new ErrorResponse.FieldErrorDetail(fieldName, message);
+	}
+
+	private static List<FieldErrorDetail> toTransactionFieldErrors(List<String> errors) {
+		return errors.stream().map(GlobalExceptionHandler::toTransactionFieldError).toList();
+	}
+
+	private static FieldErrorDetail toTransactionFieldError(String error) {
+		int separator = error.indexOf(": ");
+		if (separator <= 0) {
+			return new FieldErrorDetail("", error);
+		}
+		return new FieldErrorDetail(error.substring(0, separator), error.substring(separator + 2));
 	}
 
 }

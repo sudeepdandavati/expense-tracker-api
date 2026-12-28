@@ -39,6 +39,7 @@ import com.expensetracker.dto.request.CategoryUpdateRequest;
 import com.expensetracker.dto.response.CategoryResponse;
 import com.expensetracker.entity.Category;
 import com.expensetracker.entity.Role;
+import com.expensetracker.entity.Transaction;
 import com.expensetracker.entity.TransactionType;
 import com.expensetracker.entity.User;
 import com.expensetracker.exception.CategoryInUseException;
@@ -626,7 +627,7 @@ class CategoryServiceTest {
 		order.verify(categoryRepository).flush();
 		verify(categoryRepository, never()).deleteById(any());
 		verify(categoryRepository, never()).findById(any());
-		verify(transactionRepository, never()).delete(any());
+		verify(transactionRepository, never()).delete(any(Transaction.class));
 		verify(transactionRepository, never()).save(any());
 	}
 
@@ -666,7 +667,7 @@ class CategoryServiceTest {
 
 		verify(categoryRepository, never()).delete(any());
 		verify(categoryRepository, never()).flush();
-		verify(transactionRepository, never()).delete(any());
+		verify(transactionRepository, never()).delete(any(Transaction.class));
 	}
 
 	@Test

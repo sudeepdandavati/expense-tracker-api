@@ -1,0 +1,209 @@
+{
+  "info": {
+    "name": "Expense Tracker API - Phase 5 Transactions",
+    "description": "Owner-scoped transaction requests. Set baseUrl and accessToken in the collection variables. Do not store a live token before sharing this collection.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8081" },
+    { "key": "accessToken", "value": "" },
+    { "key": "categoryId", "value": "" },
+    { "key": "transactionId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Create transaction",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status code is 201 Created', function () { pm.response.to.have.status(201); });",
+        "pm.test('Location identifies the created transaction', function () {",
+        "    pm.expect(pm.response.headers.get('Location')).to.match(/\\/api\\/transactions\\/\\d+$/);",
+        "});",
+        "pm.test('Response contains the created transaction', function () {",
+        "    const body = pm.response.json();",
+        "    pm.expect(body.amount).to.eql(12.5);",
+        "    pm.expect(body.type).to.eql('EXPENSE');",
+        "    pm.expect(body.categoryId).to.eql(Number(pm.collectionVariables.get('categoryId')));",
+        "    pm.collectionVariables.set('transactionId', String(body.id));",
+        "});"
+      ] } }],
+      "request": {
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"amount\": \"12.50\",\n  \"type\": \"EXPENSE\",\n  \"description\": \"Lunch\",\n  \"transactionDate\": \"2026-12-16\",\n  \"categoryId\": {{categoryId}}\n}" },
+        "url": "{{baseUrl}}/api/transactions"
+      }
+    },
+    {
+      "name": "Retrieve transaction",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status code is 200 OK', function () { pm.response.to.have.status(200); });",
+        "pm.test('Retrieved transaction matches the stored id', function () {",
+        "    pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('transactionId')));",
+        "});"
+      ] } }],
+      "request": {
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+        "method": "GET",
+        "url": "{{baseUrl}}/api/transactions/{{transactionId}}"
+      }
+    },
+    {
+      "name": "List transactions",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status code is 200 OK', function () { pm.response.to.have.status(200); });",
+        "pm.test('Default page metadata is present', function () {",
+        "    const body = pm.response.json();",
+        "    pm.expect(body).to.have.property('content');",
+        "    pm.expect(body.page).to.eql(0);",
+        "    pm.expect(body.size).to.eql(20);",
+        "});"
+      ] } }],
+      "request": {
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+        "method": "GET",
+        "url": "{{baseUrl}}/api/transactions"
+      }
+    },
+    {
+      "name": "Filter by type",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status code is 200 OK', function () { pm.response.to.have.status(200); });",
+        "pm.test('Every returned transaction is an expense', function () {",
+        "    pm.response.json().content.forEach(function (item) { pm.expect(item.type).to.eql('EXPENSE'); });",
+        "});"
+      ] } }],
+      "request": {
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+        "method": "GET",
+        "url": { "raw": "{{baseUrl}}/api/transactions?type=EXPENSE", "host": ["{{baseUrl}}"], "path": ["api", "transactions"], "query": [{ "key": "type", "value": "EXPENSE" }] }
+      }
+    },
+    {
+      "name": "Filter by category",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status code is 200 OK', function () { pm.response.to.have.status(200); });",
+        "pm.test('Every returned transaction uses the requested category', function () {",
+        "    const categoryId = Number(pm.collectionVariables.get('categoryId'));",
+        "    pm.response.json().content.forEach(function (item) { pm.expect(item.categoryId).to.eql(categoryId); });",
+        "});"
+      ] } }],
+      "request": {
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+        "method": "GET",
+        "url": { "raw": "{{baseUrl}}/api/transactions?categoryId={{categoryId}}", "host": ["{{baseUrl}}"], "path": ["api", "transactions"], "query": [{ "key": "categoryId", "value": "{{categoryId}}" }] }
+      }
+    },
+    {
+      "name": "Filter by date range",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status code is 200 OK', function () { pm.response.to.have.status(200); });",
+        "pm.test('Returned dates stay inside the inclusive range', function () {",
+        "    pm.response.json().content.forEach(function (item) {",
+        "        pm.expect(item.transactionDate >= '2026-01-01').to.eql(true);",
+        "        pm.expect(item.transactionDate <= '2026-12-31').to.eql(true);",
+        "    });",
+        "});"
+      ] } }],
+      "request": {
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+        "method": "GET",
+        "url": { "raw": "{{baseUrl}}/api/transactions?startDate=2026-01-01&endDate=2026-12-31", "host": ["{{baseUrl}}"], "path": ["api", "transactions"], "query": [{ "key": "startDate", "value": "2026-01-01" }, { "key": "endDate", "value": "2026-12-31" }] }
+      }
+    },
+    {
+      "name": "Combined filters pagination and sorting",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status code is 200 OK', function () { pm.response.to.have.status(200); });",
+        "pm.test('Requested page and size are echoed', function () {",
+        "    const body = pm.response.json();",
+        "    pm.expect(body.page).to.eql(0);",
+        "    pm.expect(body.size).to.eql(10);",
+        "});"
+      ] } }],
+      "request": {
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+        "method": "GET",
+        "url": { "raw": "{{baseUrl}}/api/transactions?type=EXPENSE&categoryId={{categoryId}}&startDate=2026-01-01&endDate=2026-12-31&page=0&size=10&sortBy=amount&sortDirection=ASC", "host": ["{{baseUrl}}"], "path": ["api", "transactions"], "query": [
+          { "key": "type", "value": "EXPENSE" },
+          { "key": "categoryId", "value": "{{categoryId}}" },
+          { "key": "startDate", "value": "2026-01-01" },
+          { "key": "endDate", "value": "2026-12-31" },
+          { "key": "page", "value": "0" },
+          { "key": "size", "value": "10" },
+          { "key": "sortBy", "value": "amount" },
+          { "key": "sortDirection", "value": "ASC" }
+        ] }
+      }
+    },
+    {
+      "name": "Update transaction",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status code is 200 OK', function () { pm.response.to.have.status(200); });",
+        "pm.test('Updated amount is returned', function () { pm.expect(pm.response.json().amount).to.eql(15); });"
+      ] } }],
+      "request": {
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"amount\": \"15.00\",\n  \"type\": \"EXPENSE\",\n  \"description\": \"Updated lunch\",\n  \"transactionDate\": \"2026-12-16\",\n  \"categoryId\": {{categoryId}}\n}" },
+        "url": "{{baseUrl}}/api/transactions/{{transactionId}}"
+      }
+    },
+    {
+      "name": "Invalid amount",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status code is 400 Bad Request', function () { pm.response.to.have.status(400); });",
+        "pm.test('Validation failure is reported', function () {",
+        "    const body = pm.response.json();",
+        "    pm.expect(body.status).to.eql(400);",
+        "    pm.expect(body.message).to.be.oneOf(['Validation failed', 'Transaction request is invalid', 'Malformed JSON request body']);",
+        "});"
+      ] } }],
+      "request": {
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"amount\": \"0.00\",\n  \"type\": \"EXPENSE\",\n  \"description\": \"Invalid\",\n  \"transactionDate\": \"2026-12-16\",\n  \"categoryId\": {{categoryId}}\n}" },
+        "url": "{{baseUrl}}/api/transactions"
+      }
+    },
+    {
+      "name": "Invalid sort field",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status code is 400 Bad Request', function () { pm.response.to.have.status(400); });",
+        "pm.test('Filter error names the rejected sort field', function () {",
+        "    pm.expect(pm.response.json().message).to.eql('Transaction filter is invalid');",
+        "});"
+      ] } }],
+      "request": {
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+        "method": "GET",
+        "url": { "raw": "{{baseUrl}}/api/transactions?sortBy=updatedAt", "host": ["{{baseUrl}}"], "path": ["api", "transactions"], "query": [{ "key": "sortBy", "value": "updatedAt" }] }
+      }
+    },
+    {
+      "name": "Unauthorized list",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status code is 401 Unauthorized', function () { pm.response.to.have.status(401); });",
+        "pm.test('Authentication is required', function () { pm.expect(pm.response.json().message).to.eql('Authentication is required'); });"
+      ] } }],
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "GET",
+        "url": "{{baseUrl}}/api/transactions"
+      }
+    },
+    {
+      "name": "Delete transaction",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status code is 204 No Content', function () { pm.response.to.have.status(204); });"
+      ] } }],
+      "request": {
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/transactions/{{transactionId}}"
+      }
+    }
+  ]
+}

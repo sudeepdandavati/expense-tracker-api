@@ -51,6 +51,27 @@ class MySqlCategoryIntegrationSafetyInitializerTest {
 				.hasMessageContaining("MYSQL_IT=true");
 	}
 
+	@Test
+	void p5Safe01_simultaneousTransactionActivationIsRejected() {
+		MockEnvironment environment = approvedEnvironment("update");
+		environment.setProperty("MYSQL_TRANSACTION_IT", "true");
+
+		assertThatThrownBy(() -> MySqlCategoryIntegrationSafetyInitializer.assertSafe(environment))
+				.isInstanceOf(IllegalStateException.class)
+				.hasMessageContaining("MYSQL_TRANSACTION_IT=true");
+	}
+
+	@Test
+	void p5Safe02_allThreeActivationFlagsAreRejected() {
+		MockEnvironment environment = approvedEnvironment("update");
+		environment.setProperty("MYSQL_IT", "true");
+		environment.setProperty("MYSQL_TRANSACTION_IT", "true");
+
+		assertThatThrownBy(() -> MySqlCategoryIntegrationSafetyInitializer.assertSafe(environment))
+				.isInstanceOf(IllegalStateException.class)
+				.hasMessageContaining("MYSQL_IT=true");
+	}
+
 	@ParameterizedTest
 	@NullAndEmptySource
 	@ValueSource(strings = { "   " })
@@ -75,6 +96,8 @@ class MySqlCategoryIntegrationSafetyInitializerTest {
 			"jdbc:mysql://localhost:3307/expense_tracker_auth_it",
 			"jdbc:mysql://localhost:3307/expense_tracker_auth_manual",
 			"jdbc:mysql://localhost:3307/expense_tracker_category_manual",
+			"jdbc:mysql://localhost:3307/expense_tracker_transaction_it",
+			"jdbc:mysql://localhost:3307/expense_tracker_transaction_manual",
 			"jdbc:mysql://db.example.com:3307/expense_tracker_category_it",
 			"jdbc:mysql://localhost:3306/expense_tracker_category_it"
 	})
@@ -126,6 +149,8 @@ class MySqlCategoryIntegrationSafetyInitializerTest {
 			"jdbc:mysql://localhost:3307",
 			"jdbc:mysql://localhost:3307/expense_tracker_category_it/extra",
 			"jdbc:mysql://localhost:3307/expense_tracker_category_it?serverTimezone=UTC",
+			"jdbc:mysql://localhost:3307/expense_tracker_category_it ",
+			"jdbc:mariadb://localhost:3307/expense_tracker_category_it",
 			"jdbc:mysql://root:secret@localhost:3307/expense_tracker_category_it"
 	})
 	void p4Safe17_malformedUrlsAndUnapprovedParametersAreRejected(String url) {
@@ -147,6 +172,12 @@ class MySqlCategoryIntegrationSafetyInitializerTest {
 		MockEnvironment sqlInit = approvedEnvironment("update");
 		sqlInit.setProperty("spring.sql.init.mode", "always");
 		assertThatThrownBy(() -> MySqlCategoryIntegrationSafetyInitializer.assertSafe(sqlInit))
+				.isInstanceOf(IllegalStateException.class)
+				.hasMessageContaining("SQL initialization");
+
+		MockEnvironment sqlEmbedded = approvedEnvironment("update");
+		sqlEmbedded.setProperty("spring.sql.init.mode", "embedded");
+		assertThatThrownBy(() -> MySqlCategoryIntegrationSafetyInitializer.assertSafe(sqlEmbedded))
 				.isInstanceOf(IllegalStateException.class)
 				.hasMessageContaining("SQL initialization");
 
