@@ -46,7 +46,7 @@ The project is being developed using Java, Spring Boot, MySQL, and RESTful archi
 
 Implemented: registration, login, JWT-protected profile, BCrypt password hashing, authentication request validation and error responses. Financial APIs and Swagger remain planned.
 
-Phase 4 adds authenticated category create, list, retrieve, update, and delete. Transaction APIs remain planned.
+Phase 4 adds authenticated category create, list, retrieve, update, and delete. Phase 5 adds authenticated transaction management.
 
 - User registration and login
 - JWT authentication
@@ -465,13 +465,13 @@ A category referenced by any transaction cannot be deleted. The API returns HTTP
 
 A referenced category cannot change type. The API returns HTTP 409 with message `Category type cannot be changed because it is used by transactions`. The type-change check runs before the duplicate name/type check. Unused categories can still be renamed or deleted.
 
-The database foreign key remains a backstop if a delete bypasses the service. Phase 5 transaction writes must keep that foreign key and must not rely on cascade delete.
+The database foreign key remains a backstop if a delete bypasses the service. Transaction writes preserve that foreign key and do not rely on cascade delete.
 
 ### Concurrency, isolation, and locking
 
 Create, update, and delete use `READ_COMMITTED` when the service method starts the transaction. The lock order is the owning user row, then the owned category row. Concurrent duplicate creates for the same owner, name, and type persist one category; the other request receives HTTP 409.
 
-These locks do not make direct SQL writes safe. Future Phase 5 transaction writes that change a category reference, or that depend on category type, must use the same owner-then-category lock order. When more than one category is locked, lock category ids in ascending order.
+These locks do not make direct SQL writes safe. Transaction writes that change a category reference, or that depend on category type, use the same owner-then-category lock order. When more than one category is locked, lock category ids in ascending order.
 
 ### Error responses
 
@@ -778,7 +778,7 @@ The application starts successfully when valid database credentials are restored
 | Phase 2 | Database design, entities and repositories | Completed (v0.2.0) |
 | Phase 3 | JWT authentication and authorization | Completed and released (`v0.3.0`) |
 | Phase 4 | Category management API | Implemented; final feature-branch regression and OWASP verification completed; Git review, merge, JAR smoke test, and `v0.4.0` pending |
-| Phase 5 | Expense and transaction management API | Pending |
+| Phase 5 | Expense and transaction management API | Implemented; standard and dedicated MySQL regression passed; final Git review and release pending |
 | Phase 6 | Reports and dashboard APIs | Pending |
 | Phase 7 | Validation, exception handling and Swagger | Pending |
 | Phase 8 | Comprehensive testing | Pending |
@@ -837,7 +837,7 @@ Use the project wrapper for consistent builds:
 - Use BCrypt password hashing for registered users.
 - Use JWT-based authentication for protected endpoints.
 - Validate incoming request data.
-- Enforce user-specific category access. Transaction ownership checks remain planned for Phase 5.
+- Enforce user-specific category and transaction ownership.
 - Keep dependencies updated and repeat vulnerability scans before releases.
 - Use HTTPS, least-privilege database accounts and managed secrets for deployment; local root credentials and Hibernate update mode are development settings.
 
@@ -926,6 +926,115 @@ Reproduce the scan with the PowerShell command above. Enter the NVD API key secu
 
 References: [OWASP Dependency-Check](https://dependency-check.github.io/DependencyCheck/), [CVE-2022-31691 advisory](https://spring.io/security/cve-2022-31691/).
 
+## Phase 5 — Transaction Management API
+
+Phase 5 adds owner-scoped income and expense transactions for authenticated users. The authenticated email comes from the JWT principal. The request body does not accept a user id. A transaction can be created only for a category owned by that user, and the transaction type must match the category type.
+
+### Endpoints
+
+| Method | Endpoint | Authentication | Success |
+|---|---|---|---|
+| POST | `/api/transactions` | Bearer JWT | 201 Created |
+| GET | `/api/transactions` | Bearer JWT | 200 OK |
+| GET | `/api/transactions/{id}` | Bearer JWT | 200 OK |
+| PUT | `/api/transactions/{id}` | Bearer JWT | 200 OK |
+| DELETE | `/api/transactions/{id}` | Bearer JWT | 204 No Content |
+
+`POST` and `PUT` require `Content-Type: application/json`. All five endpoints require a valid Bearer token from `POST /api/auth/login`:
+
+```
+Authorization: Bearer <accessToken>
+```
+
+Do not include the literal angle brackets or a second Bearer prefix. Missing, malformed, expired, or otherwise invalid tokens return HTTP 401 with message `Authentication is required` and `WWW-Authenticate: Bearer`. Registration and login remain public. `ADMIN` and `USER` accounts follow the same owner-scoped transaction rules.
+
+### Create, retrieve, update, and delete
+
+Create example:
+
+```json
+{"amount":"12.50","type":"EXPENSE","description":"Lunch","transactionDate":"2026-12-16","categoryId":1}
+```
+
+Successful create returns HTTP 201, `Location: /api/transactions/{id}`, and the transaction response. Retrieve and update return HTTP 200 with the same response shape. Delete returns HTTP 204 with an empty body.
+
+```json
+{
+  "id": 1,
+  "amount": 12.50,
+  "type": "EXPENSE",
+  "description": "Lunch",
+  "transactionDate": "2026-12-16",
+  "categoryId": 1,
+  "categoryName": "Food",
+  "createdAt": "2026-12-16T10:00:00",
+  "updatedAt": "2026-12-16T10:00:00"
+}
+```
+
+`PUT` replaces `amount`, `type`, `description`, `transactionDate`, and `categoryId`. A missing or blank description is stored as `null`. Description text uses the same surrounding-whitespace trimming as category descriptions. The response does not include the owner email, user id, password, or password hash.
+
+Path ids must be canonical positive decimals: no sign, no leading zero, and no value above `Long.MAX_VALUE`. Values such as `0`, `01`, `+1`, and `1.5` return HTTP 400 with message `Invalid request parameter`.
+
+A transaction or category that is missing or owned by another user returns HTTP 404. The transaction message is `Transaction not found`. The category message is `Category not found`. The API does not reveal whether another user's id exists. A type that does not match the destination category returns HTTP 400 with message `Transaction type must match category type`.
+
+### List filters, pagination, and sorting
+
+`GET /api/transactions` returns one page:
+
+```json
+{
+  "content": [],
+  "page": 0,
+  "size": 20,
+  "totalElements": 0,
+  "totalPages": 0,
+  "first": true,
+  "last": true
+}
+```
+
+Optional query parameters are `page`, `size`, `type`, `categoryId`, `startDate`, `endDate`, `sortBy`, and `sortDirection`. Unknown query parameters are ignored. Repeated, blank, or whitespace-padded values are rejected. Omitted values use page `0`, size `20`, sort field `transactionDate`, and direction `DESC`.
+
+Filters combine with AND and never replace the owner checks:
+
+- `type` accepts only `INCOME` or `EXPENSE`.
+- `categoryId` must be a canonical positive id. A category owned by another user returns an empty page.
+- `startDate` and `endDate` use `yyyy-MM-dd`. Both bounds are inclusive. Filter dates may be in the future. `startDate` must not be after `endDate`.
+
+`page` is zero-based and nonnegative. `size` is from 1 through 100. `page * size` must fit in a Java `int`.
+
+Allowed `sortBy` values are `transactionDate`, `amount`, `createdAt`, and `id`. `updatedAt` is returned but is not sortable. `sortDirection` is `ASC` or `DESC`. When the primary field is not `id`, the secondary sort is always `id DESC`. Sorting directly by `id` uses only the requested direction. The default order is `transactionDate DESC, id DESC`.
+
+Example:
+
+```
+GET /api/transactions?type=EXPENSE&categoryId=1&startDate=2026-01-01&endDate=2026-12-31&page=0&size=20&sortBy=amount&sortDirection=ASC
+```
+
+### Validation and error responses
+
+Request `amount` is required, at least `0.01`, at most `9999999999999.99`, and has at most 13 integer digits and 2 decimal places. JSON arrays and objects are rejected for amount. `type` accepts only the strings `INCOME` and `EXPENSE`. `transactionDate` is required, must not be before `1000-01-01`, and must not be after the current UTC date. `categoryId` is required and positive. `description` is optional and at most 500 characters after normalization.
+
+Error bodies use `timestamp`, `status`, `error`, `message`, `path`, and `fieldErrors`.
+
+| Condition | HTTP status | Message |
+|---|---|---|
+| Missing or invalid JWT | 401 | `Authentication is required` |
+| Malformed JSON | 400 | `Malformed JSON request body` |
+| Bean Validation failure | 400 | `Validation failed` |
+| Invalid transaction request | 400 | `Transaction request is invalid` |
+| Invalid list filter | 400 | `Transaction filter is invalid` |
+| Invalid path id | 400 | `Invalid request parameter` |
+| Type does not match category | 400 | `Transaction type must match category type` |
+| Missing or foreign transaction | 404 | `Transaction not found` |
+| Missing or foreign category | 404 | `Category not found` |
+| Unsupported media type | 415 | `Unsupported media type` |
+
+Invalid request and filter responses include field errors such as `transactionDate: Transaction date must not be in the future` and `sortBy: Transaction sort field is not allowed`.
+
+The manual collection for these requests is `postman/Expense Tracker API - Phase 5 Transactions.postman_collection.json`. It uses collection variables and does not store a live token.
+
 ## Future Enhancements
 
 - Docker containerization
@@ -953,3 +1062,5 @@ Phase 1 and Phase 2 are completed and released as `v0.1.0` and `v0.2.0`. Phase 3
 Phase 4 category management is implemented. The five category API endpoints are in place. All 30 manual Postman requests passed during the completed manual testing session. The exported collection was sanitized; seven folders and 30 requests were preserved, and authentication token and category ID variables are empty. The sanitized collection was not re-executed. Final feature-branch regression on December 19, 2026 passed 530 automated tests across three separate executions: standard `clean verify` discovered 530 tests, passed 502, and skipped 28; the dedicated category MySQL execution passed 22; the dedicated authentication MySQL execution passed 6. Failures and errors were zero. Both isolated integration databases were empty afterwards, and the manual Postman database was preserved. The executable JAR was packaged successfully; the Phase 4 JAR smoke test has not been performed. The verified December 20, 2026 OWASP report recorded 0 detected vulnerabilities and 0 suppressions. The confirmation scan completed, but its report counts were not independently inspected, and Sonatype OSS Index was disabled because credentials were missing.
 
 Phase 4 is not fully released. Remaining tasks: final Git and source security review, Phase 4 commit, feature-branch push, pull request creation and merge, main-branch regression, final executable JAR smoke test, and annotated `v0.4.0` tag creation and push.
+
+Phase 5 transaction management is implemented on `feature/phase-5-transaction-management` and is not committed or released. The transaction API is documented above. Closure still requires review of the uncommitted working tree, production configuration, and a current integration-database check.
