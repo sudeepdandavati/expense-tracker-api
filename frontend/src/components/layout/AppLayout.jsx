@@ -1,4 +1,5 @@
-﻿import { Outlet } from 'react-router-dom'
+import { Suspense } from 'react'
+import { Outlet } from 'react-router-dom'
 
 import AppNavigation from './AppNavigation'
 
@@ -7,7 +8,9 @@ function AppLayout() {
     <div className="min-h-screen bg-slate-50">
       <AppNavigation />
 
-      <Outlet />
+      <Suspense fallback={<p role="status" className="p-6 text-slate-700">Loading page…</p>}>
+        <Outlet />
+      </Suspense>
     </div>
   )
 }
