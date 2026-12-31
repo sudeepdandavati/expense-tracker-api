@@ -1,5 +1,15 @@
 # Project status
 
+## 2026-12-31 - Phase 8.1 CI and repository safeguards
+
+Local development branch `feature/phase-8-1-ci-safeguards` starts at the Phase 7 merge. Hosted checks and the main ruleset await separate approvals.
+
+## 2026-12-31 - Phase 7 release
+
+- [PR #6](https://github.com/sudeepdandavati/expense-tracker-api/pull/6) merged into main as `ca2750a7f1709ae66cbd32ca42100b891e29a27b`. The tree matches the tested feature tip `169507b`. All five commits and the feature branch were retained.
+- Published the annotated [v0.7.0 prerelease](https://github.com/sudeepdandavati/expense-tracker-api/releases/tag/v0.7.0) at the merge commit for development and portfolio use. [Post-merge Java CI](https://github.com/sudeepdandavati/expense-tracker-api/actions/runs/52966984336) and [tag Java CI](https://github.com/sudeepdandavati/expense-tracker-api/actions/runs/52967866343) passed.
+- Phase 7 evidence below covers 1,051 combined backend passes, frontend lint and build, and Edge checks at five widths. Production infrastructure, versioned migrations, deployment secrets, staging, physical devices and comprehensive security and accessibility verification remain open.
+
 ## 2026-12-31 - Phase 7 review
 
 Branch `feature/phase-7-frontend` at c69ea30 before review commits. Main remains eabc15e.
