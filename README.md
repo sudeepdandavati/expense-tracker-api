@@ -1,4 +1,132 @@
-# Expense Tracker API
+# Expense Tracker
+
+## Run the full application
+
+See [PROJECT_STATUS.md](PROJECT_STATUS.md) for current evidence and outstanding review. The phase notes below describe earlier checkpoints.
+
+Use Java 17, Maven Wrapper, MySQL 8, Node 24 and npm 11. Run commands from the repository root in PowerShell.
+
+### Local database and API
+
+Use an existing verified schema or create a separate empty local schema with utf8mb4 and a dedicated account. For an empty development database only, select its JDBC URL explicitly and allow the existing Hibernate update setting for the first bootstrap. Restart with validation after checking the generated schema. Never point a test profile at application data. Existing installations with a required legacy transactions.date column need a reviewed migration before new inserts.
+
+For the verified local database, start a fresh terminal. Supply the DB account at the masked prompt. The example generates a temporary signing key, so sessions expire on restart. This example sets APP_JWT_SECRET directly for the process. Use a single trusted secret source.
+
+```powershell
+$env:SPRING_DATASOURCE_URL = 'jdbc:mysql://localhost:3307/expense_tracker'
+$credential = Get-Credential -Message 'Local MySQL account'
+$env:SPRING_DATASOURCE_USERNAME = $credential.UserName
+$env:SERVER_PORT = '8081'
+$env:SPRING_JPA_HIBERNATE_DDLAUTO = 'validate'
+$key = New-Object byte[] 32
+[Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($key)
+try {
+    $env:APP_JWT_SECRET = [Convert]::ToBase64String($key)
+    $env:SPRING_DATASOURCE_PASSWORD = $credential.GetNetworkCredential().Password
+    .\mvnw.cmd spring-boot:run
+} finally {
+    Remove-Item Env:SPRING_DATASOURCE_PASSWORD,Env:APP_JWT_SECRET -ErrorAction SilentlyContinue
+    [Array]::Clear($key, 0, $key.Length)
+    Remove-Variable credential
+}
+```
+
+Use Ctrl+C to shut down. A GET to /api/categories without credentials should return 401. The application also supports DB_URL, DB_USERNAME, DB_PASSWORD, JWT_SECRET (Base64 encoding at least 32 random bytes) and JWT_EXPIRATION_MS (default 3600000). Spring property overrides take precedence over the short names. Leave SQL_SHOW off.
+
+### Frontend and checks
+
+In another terminal run `cd frontend`, `npm.cmd ci`, then `npm.cmd run dev`. Open http://localhost:5173. Vite proxies /api to port 8081. Run `npm.cmd run lint`, `npm.cmd run build` and `npm.cmd audit --omit=dev` in frontend.
+
+Run `.\mvnw.cmd test` at the root in a fresh shell without datasource overrides, external Spring configuration, MySQL flags or application credentials. The test profile uses H2 create-drop. Check the effective URL before execution. For a local build use `.\mvnw.cmd package` under the same isolation.
+
+For MySQL suites use separate shells, exactly one flag set to true, DB_URL set to jdbc:mysql://localhost:3307/ followed by the exact schema, and DB_USERNAME and DB_PASSWORD scoped to the test process. Use an empty, dedicated schema and restrict privileges to that schema. Inspect cleanup, triggers and schema ownership first. Check for leftover rows afterwards.
+
+| Flag | Schema | Maven selector |
+|---|---|---|
+| MYSQL_IT | expense_tracker_auth_it | MySqlAuthIntegrationTest |
+| MYSQL_CATEGORY_IT | expense_tracker_category_it | CategoryMySql*IntegrationTest |
+| MYSQL_TRANSACTION_IT | expense_tracker_transaction_it | TransactionMySql*IntegrationTest |
+| MYSQL_DASHBOARD_IT | expense_tracker_dashboard_it | DashboardMySql*IntegrationTest |
+
+Run `.\mvnw.cmd test "-Dtest=SELECTOR"` after substituting the selector. Do not run the full suite with MySQL credentials or flags active.
+
+### Legacy transaction date migration
+
+Applied locally on 2026-12-31. Skip this procedure if the legacy column is absent or already nullable. These instructions cover the verified four-table InnoDB schema only. Require separate approval for each live change.
+
+1. Quiesce all writers and stop Spring Boot. Confirm port 8081 is free and MySQL is listening on 3307. In a new PowerShell session use the commands below. Each -p prompts interactively. Check the server version, strict SQL mode, row counts, CHECKSUM TABLE and SHOW CREATE TABLE for all four tables. Inspect information_schema for indexes, foreign keys, generated columns, checks, triggers, views, routines and events referencing the legacy column. Stop on dependencies, extra objects, a missing owner or any unexpected difference. The old column must be DATE NOT NULL without a default and transaction_date must be DATE NOT NULL.
+
+2. Create a fresh private backup outside Git. Never reuse a filename. Stop on any command error.
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$stamp = Get-Date -Format yyyyMMdd_HHmmss
+$dir = Join-Path $env:USERPROFILE 'ExpenseTrackerBackups'
+$file = Join-Path $dir "expense_tracker_pre_date_$stamp.sql"
+if ((Test-Path $file) -or (Test-Path "$file.sha256")) { throw 'Backup exists' }
+$conn = @('--no-defaults','-h','127.0.0.1','-P','3307','-u','root','-p')
+mysqldump @conn --single-transaction --skip-lock-tables --set-gtid-purged=OFF --no-tablespaces --skip-add-drop-table "--result-file=$file" expense_tracker
+if ($LASTEXITCODE -or !(Get-Item $file).Length) { throw 'Dump failed' }
+$hash = (Get-FileHash $file -Algorithm SHA256).Hash
+$leaf = Split-Path $file -Leaf
+Set-Content "$file.sha256" "$hash  $leaf" -Encoding ascii -NoNewline
+$recovery = "expense_tracker_daterecover_$stamp"
+$trial = "expense_tracker_datetest_$stamp"
+function Restore-ExpenseCopy($database) {
+    if ($database -notin $recovery,$trial) { throw 'Invalid target' }
+    if ((Get-Content "$file.sha256") -cne "$((Get-FileHash $file).Hash)  $leaf") { throw 'Digest mismatch' }
+    mysql @conn -e "CREATE DATABASE $database CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci"
+    if ($LASTEXITCODE) { throw 'Database creation failed' }
+    mysql @conn -D $database -e "source $($file.Replace('\','/'))"
+    if ($LASTEXITCODE) { throw 'Restore failed' }
+}
+```
+
+3. Check the dump locally for USE, database-level DDL and schema-qualified statements that could redirect the restore. Do not print or upload its contents. Run `Restore-ExpenseCopy $recovery`, verify it, then run `Restore-ExpenseCopy $trial` and verify again. Keep recovery untouched. For each comparison require identical counts and SHOW CREATE TABLE including indexes and constraints. Compare every field by id with null-safe equality. The following query returns only a mismatch count. Substitute the recovery schema for RECOVERY and connect to the database being checked. Repeat the same pattern for users, categories and expenses with their full column lists from information_schema.columns. Match counts in both copies to catch extra rows.
+
+```sql
+SELECT COUNT(*) AS mismatches
+FROM RECOVERY.transactions a LEFT JOIN transactions b ON a.id=b.id
+WHERE b.id IS NULL OR NOT (
+  a.amount <=> b.amount AND a.`date` <=> b.`date`
+  AND BINARY a.note <=> BINARY b.note AND BINARY a.title <=> BINARY b.title
+  AND a.type <=> b.type AND a.category_id <=> b.category_id
+  AND a.user_id <=> b.user_id AND BINARY a.description <=> BINARY b.description
+  AND a.transaction_date <=> b.transaction_date
+  AND a.created_at <=> b.created_at AND a.updated_at <=> b.updated_at
+);
+```
+
+4. Connect only to the trial schema and verify SELECT DATABASE() against $trial. Rehearse with a matching expense category and owner. Stop if the SELECT does not return one row with a NULL legacy date and the supplied modern date.
+
+```sql
+ALTER TABLE transactions MODIFY COLUMN `date` DATE NULL DEFAULT NULL;
+START TRANSACTION;
+INSERT INTO transactions
+  (amount,type,category_id,user_id,description,transaction_date,created_at,updated_at)
+SELECT 1.23,'EXPENSE',id,user_id,'isolated rehearsal','2026-12-31',NOW(6),NOW(6)
+FROM categories WHERE type='EXPENSE' ORDER BY id LIMIT 1;
+SELECT id,`date`,transaction_date FROM transactions WHERE id=LAST_INSERT_ID();
+ROLLBACK;
+```
+
+5. Rollback removes only the trial insert. MySQL commits the ALTER implicitly. Verify all rows again and allow only the nullable legacy column and the trial auto-increment advance. Recheck recovery against the original. Present results and obtain confirmation before executing the following exact statement on a still-unmodified original.
+
+```sql
+ALTER TABLE expense_tracker.transactions
+MODIFY COLUMN `date` DATE NULL DEFAULT NULL;
+```
+
+6. Repeat schema and row comparisons immediately and again after startup with Hibernate validation. Physical checksums can change. Require zero logical differences, unchanged keys and a mandatory transaction_date. On failure, stop writes, retain evidence and plan an approved restore from the verified copy. Never automatically overwrite live data.
+
+### Deployment checklist
+
+1. Package the Java service and serve frontend/dist over HTTPS. Proxy /api paths unchanged to the private service, including the Authorization header. Return index.html for client routes only. Serve hashed assets directly and retain previous chunks during rollout. Keep VITE_API_BASE_URL at /api for same-origin use. Any separate origin needs an explicit reviewed CORS policy.
+2. Inject a stable signing secret and a least-privileged database account from the deployment secret store. Keep tokens, authorization headers, request bodies and SQL parameters out of logs. Session storage is accessible to page scripts. Use a restrictive Content Security Policy and review script dependencies.
+3. Override spring.jpa.hibernate.ddl-auto to validate. Baseline the reviewed schema in Flyway or Liquibase before adopting versioned changes. Verify backups in a separate restore, rehearse migrations on a clone and compare logical rows and constraints. MySQL DDL implicitly commits. Plan recovery independently of transaction rollback.
+4. Smoke-test login, isolated ownership, dashboard totals, direct client-route reloads and API error responses in staging. Recheck advisory freshness and accessibility before release.
+
+## Historical backend guide
 
 A RESTful backend application designed to help users manage their income, expenses, transaction categories, and financial reports securely.
 
@@ -127,7 +255,7 @@ The application uses the following configuration:
     spring.datasource.hikari.initialization-fail-timeout=5000
 
     spring.jpa.hibernate.ddl-auto=update
-    spring.jpa.show-sql=true
+    spring.jpa.show-sql=${SQL_SHOW:false}
     spring.jpa.open-in-view=false
 
     app.jwt.secret=${JWT_SECRET}
@@ -784,7 +912,7 @@ The application starts successfully when valid database credentials are restored
 | Phase 8 | Comprehensive testing | Pending |
 | Phase 9 | Deployment and documentation | Pending |
 
-## Project Progress
+## Historical project progress
 
 - Development phases completed and released: 3 of 9 (`v0.1.0`, `v0.2.0`, `v0.3.0`)
 - Previously confirmed roadmap test cases: 15 of 125 (Phase 1 TC01–TC05 and Phase 2 TC06–TC15; includes manual checks; Phase 3 mapping pending)
@@ -1053,7 +1181,7 @@ Developed by Sudeep Dandavati.
 
 This project is developed as a backend development portfolio project to demonstrate practical skills in Java, Spring Boot, REST APIs, database management, application security, and software testing.
 
-## Project Status
+## Historical project status through Phase 5
 
 Actively under development.
 
