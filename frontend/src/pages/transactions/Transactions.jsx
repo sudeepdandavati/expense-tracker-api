@@ -90,7 +90,7 @@ function Transactions() {
   useEffect(() => {
     const timer = setTimeout(async () => {
       try {
-        const result = await categoryService.getCategories(type || undefined)
+        const result = await categoryService.getCategories()
         setCategories(result || [])
       } catch {
         setCategories([])
@@ -98,7 +98,7 @@ function Transactions() {
     }, 0)
 
     return () => clearTimeout(timer)
-  }, [type])
+  }, [])
 
   function updateFilter(setter, value) {
     setter(value)
@@ -106,6 +106,7 @@ function Transactions() {
   }
 
   function openCreate() {
+    setError('')
     setEditingId(null)
     setForm({
       ...initialForm,
@@ -115,7 +116,8 @@ function Transactions() {
     setModalOpen(true)
   }
 
-  async function openEdit(transaction) {
+  function openEdit(transaction) {
+    setError('')
     setEditingId(transaction.id)
 
     setForm({
@@ -127,13 +129,6 @@ function Transactions() {
     })
 
     setModalOpen(true)
-
-    try {
-      const result = await categoryService.getCategories(transaction.type)
-      setCategories(result || [])
-    } catch {
-      setError('Unable to load categories.')
-    }
   }
 
   async function handleSubmit(event) {
@@ -143,7 +138,7 @@ function Transactions() {
 
     try {
       const payload = {
-        amount: form.amount,
+        amount: Number(form.amount),
         type: form.type,
         description: form.description.trim() || null,
         transactionDate: form.transactionDate,
@@ -275,14 +270,16 @@ function Transactions() {
             <div className="relative">
               <Search size={17} className="absolute left-3 top-3 text-slate-400" />
               <input
+                aria-label="Search this page"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search description or category"
+                placeholder="Search this page"
                 className="w-full rounded-xl border border-slate-200 py-2.5 pl-10 pr-3 text-sm outline-none focus:border-emerald-500"
               />
             </div>
 
             <select
+              aria-label="Filter by type"
               value={type}
               onChange={(event) => {
                 updateFilter(setType, event.target.value)
@@ -296,12 +293,13 @@ function Transactions() {
             </select>
 
             <select
+              aria-label="Filter by category"
               value={categoryId}
               onChange={(event) => updateFilter(setCategoryId, event.target.value)}
               className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm"
             >
               <option value="">All categories</option>
-              {categories.map((category) => (
+              {categories.filter((item) => !type || item.type === type).map((category) => (
                 <option key={category.id} value={category.id}>
                   {category.name}
                 </option>
@@ -309,6 +307,7 @@ function Transactions() {
             </select>
 
             <select
+              aria-label="Sort transactions"
               value={`${sortBy}:${sortDirection}`}
               onChange={(event) => {
                 const [field, direction] = event.target.value.split(':')
@@ -450,9 +449,9 @@ function Transactions() {
 
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4">
-          <section className="my-auto w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
+          <section role="dialog" aria-modal="true" aria-labelledby="transaction-heading" className="my-auto w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
             <div className="mb-5 flex items-center justify-between">
-              <h2 className="text-xl font-bold text-slate-900">
+              <h2 id="transaction-heading" className="text-xl font-bold text-slate-900">
                 {editingId ? 'Edit transaction' : 'Add transaction'}
               </h2>
 
@@ -466,28 +465,23 @@ function Transactions() {
               </button>
             </div>
 
+            {error && <p role="alert" className="mb-4 text-sm text-red-700">{error}</p>}
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-700">
+                <label htmlFor="transaction-type" className="mb-2 block text-sm font-medium text-slate-700">
                   Transaction type
                 </label>
                 <select
+                  id="transaction-type"
                   required
                   value={form.type}
-                  onChange={async (event) => {
+                  onChange={(event) => {
                     const nextType = event.target.value
                     setForm((current) => ({
                       ...current,
                       type: nextType,
                       categoryId: '',
                     }))
-
-                    try {
-                      const result = await categoryService.getCategories(nextType)
-                      setCategories(result || [])
-                    } catch {
-                      setCategories([])
-                    }
                   }}
                   className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm"
                 >
@@ -497,10 +491,11 @@ function Transactions() {
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-700">
+                <label htmlFor="transaction-amount" className="mb-2 block text-sm font-medium text-slate-700">
                   Amount (₹)
                 </label>
                 <input
+                  id="transaction-amount"
                   type="number"
                   required
                   min="0.01"
@@ -517,10 +512,11 @@ function Transactions() {
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-700">
+                <label htmlFor="transaction-category" className="mb-2 block text-sm font-medium text-slate-700">
                   Category
                 </label>
                 <select
+                  id="transaction-category"
                   required
                   value={form.categoryId}
                   onChange={(event) => setForm({
@@ -539,7 +535,7 @@ function Transactions() {
                     ))}
                 </select>
 
-                {categories.length === 0 && (
+                {!categories.some((item) => item.type === form.type) && (
                   <p className="mt-2 text-xs text-amber-700">
                     No categories available for this transaction type.
                     Create a category before adding this transaction.
@@ -548,10 +544,11 @@ function Transactions() {
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-700">
+                <label htmlFor="transaction-date" className="mb-2 block text-sm font-medium text-slate-700">
                   Date
                 </label>
                 <input
+                  id="transaction-date"
                   type="date"
                   required
                   value={form.transactionDate}
@@ -564,10 +561,11 @@ function Transactions() {
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-700">
+                <label htmlFor="transaction-description" className="mb-2 block text-sm font-medium text-slate-700">
                   Description (optional)
                 </label>
                 <textarea
+                  id="transaction-description"
                   maxLength={500}
                   rows={3}
                   value={form.description}

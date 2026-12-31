@@ -306,6 +306,7 @@ function Categories() {
                 type="search"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
+                aria-label="Search categories"
                 placeholder="Search categories..."
                 className="w-full rounded-xl border border-slate-200 py-2.5 pl-10 pr-3 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
               />
@@ -427,6 +428,7 @@ function Categories() {
 
               <button
                 type="button"
+                aria-label="Close category form"
                 onClick={closeModal}
                 disabled={saving}
                 className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
