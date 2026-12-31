@@ -1,5 +1,29 @@
 # Project status
 
+## 2026-12-31 - Phase 8.1 CI and repository safeguards
+
+Local development branch `feature/phase-8-1-ci-safeguards` starts at the Phase 7 merge. Hosted checks and the main ruleset await separate approvals.
+
+### Phase 8.1 local verification
+
+- The only workflow, [Application CI](.github/workflows/ci.yml), now defines Backend CI and Frontend CI. Both run for main pull requests, main pushes and v-prefixed tags. Hosted execution, artifact inspection and check-name verification remain pending publication.
+- Verified the Maven Wrapper with Java 17 and an isolated H2 database in a fresh copy. The final clean verify passed 955 tests, skipped 96 opt-in MySQL tests and reported zero failures or errors. No MySQL suite ran. The public report preparation step preserved outcomes across 56 XML files and omitted system properties and captured output.
+- Fresh npm ci, lint and build passed on Node 24.12.0 and npm 11.6.2. Entry JavaScript remained 343.31 KB (110.86 KB gzip). Local actionlint 1.7.12 passed. Application sources and dependency manifests are unchanged. No new browser run.
+- Read-only field and schema comparisons matched the Phase 7 recovery baseline with the documented legacy change. All four checksums matched. Eight backup digests and eight recovery schemas were verified.
+
+### Dependency review on 2026-12-31
+
+- npm audit returned zero findings at every severity for both production-only and full installs, including development dependencies.
+- OWASP Dependency-Check 13.1.0 refreshed the copied cache with 10,521 NVD records. NVD was checked at 12:57:20 UTC with data last modified at 12:19:55 UTC. Default and test-inclusive reports contained 50 and 78 analyzed entries respectively, including bundled dependencies. Neither report identified a vulnerable direct or transitive version or a suppressed vulnerability.
+- NVD, RetireJS and Known Exploited Vulnerabilities analyzers completed. No NVD key was provided and authenticated Sonatype OSS Index coverage was unavailable. The assessment covers the available feeds at scan time. Comprehensive security testing remains pending. No dependency changes or suppression rules were introduced.
+- Next steps require approval for commits, branch publication and a PR. After observing both checks on GitHub, request separate approval for the [proposed main ruleset](README.md#proposed-main-ruleset). Main currently has no protection.
+
+## 2026-12-31 - Phase 7 release
+
+- [PR #6](https://github.com/sudeepdandavati/expense-tracker-api/pull/6) merged into main as `ca2750a7f1709ae66cbd32ca42100b891e29a27b`. The tree matches the tested feature tip `169507b`. All five commits and the feature branch were retained.
+- Published the annotated [v0.7.0 prerelease](https://github.com/sudeepdandavati/expense-tracker-api/releases/tag/v0.7.0) at the merge commit for development and portfolio use. [Post-merge Java CI](https://github.com/sudeepdandavati/expense-tracker-api/actions/runs/52966984336) and [tag Java CI](https://github.com/sudeepdandavati/expense-tracker-api/actions/runs/52967866343) passed.
+- Phase 7 evidence below covers 1,051 combined backend passes, frontend lint and build, and Edge checks at five widths. Production infrastructure, versioned migrations, deployment secrets, staging, physical devices and comprehensive security and accessibility verification remain open.
+
 ## 2026-12-31 - Phase 7 review
 
 Branch `feature/phase-7-frontend` at c69ea30 before review commits. Main remains eabc15e.

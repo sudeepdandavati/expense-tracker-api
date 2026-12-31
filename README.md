@@ -50,6 +50,32 @@ For MySQL suites use separate shells, exactly one flag set to true, DB_URL set t
 
 Run `.\mvnw.cmd test "-Dtest=SELECTOR"` after substituting the selector. Do not run the full suite with MySQL credentials or flags active.
 
+### Continuous integration
+
+[Application CI](.github/workflows/ci.yml) runs two independent checks on every pull request targeting main, every main push and every v-prefixed tag push. Feature pushes alone do not run the workflow. Open or update a PR to run it before merge. There are no path filters or job-level change filters. Avoid CI skip directives in commit messages for required checks.
+
+- **Backend CI** uses Temurin 17, the Maven Wrapper and H2. MySQL opt-ins stay off. The build runs Maven clean verify and uploads test XML with names, timings, counts and outcome markers for seven days. Reproduce failures locally for raw diagnostics. The workflow omits system properties and captured output from artifacts.
+- **Frontend CI** uses Node 24 and runs npm ci, npm run lint and npm run build in frontend. A failed command fails the job. The npm download cache follows frontend/package-lock.json. Maven caching follows pom.xml.
+- The workflow grants read access to repository contents, disables persisted checkout credentials and uses no application secrets. Keep the official actions pinned to reviewed full commit hashes. Check the matching release tag, action.yml runtime and inputs before updating each pin.
+
+### Proposed main ruleset
+
+Pending a successful hosted PR and separate settings approval. Verify the actual check names and GitHub Actions as the source before activating this branch ruleset. See [GitHub ruleset options](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets).
+
+| Setting | Proposed value |
+|---|---|
+| Name, target and enforcement | Main safeguards, refs/heads/main only, Active |
+| Bypass list | Empty, including repository administrators |
+| Require a pull request | On. Zero required approvals. No required code owner or last-push approval |
+| Resolve review conversations | Required |
+| Require status checks | Backend CI and Frontend CI, both from GitHub Actions |
+| Require branch up to date | On. Update a stale PR and rerun checks before merging |
+| Restrict deletions and block force pushes | Both on |
+| Restrict updates | Off. The PR rule blocks direct pushes while allowing compliant merges |
+| Linear history and merge queue | Both off. Keep merge commits available |
+
+A sole maintainer can merge a passing PR after resolving conversations. A failing or missing required check blocks the merge. Keep check names stable. If a rename becomes necessary, coordinate the ruleset change while the previous checks still run.
+
 ### Legacy transaction date migration
 
 Applied locally on 2026-12-31. Skip this procedure if the legacy column is absent or already nullable. These instructions cover the verified four-table InnoDB schema only. Require separate approval for each live change.
