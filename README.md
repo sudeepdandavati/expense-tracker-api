@@ -182,7 +182,7 @@ The project is being developed using Java, Spring Boot, MySQL, and RESTful archi
 | MySQL Connector/J 26.10.0 | JDBC driver |
 | H2 Database 2.5.252 | In-memory testing database |
 | Spring Security 7.2.0 | Authentication and authorization |
-| JJWT 0.12.7 | Token-based authentication |
+| JJWT 0.12.6 | Token-based authentication |
 | BCrypt | Password hashing |
 | Maven 3.9.11 | Build and dependency management |
 | Lombok | Reduce boilerplate code |
@@ -996,10 +996,6 @@ Use the project wrapper for consistent builds:
 - Use HTTPS, least-privilege database accounts and managed secrets for deployment; local root credentials and Hibernate update mode are development settings.
 
 ## Dependency Security and Framework Migration
-
-JJWT 0.12.7 remains affected by [CVE-2026-142242](https://github.com/advisories/GHSA-j78m-9g88-c867). The API accepts uncompressed HS256 signed tokens and disables decompression with `.zip().clear().and()` in `JwtService`. This application-level mitigation leaves the dependency advisory open.
-
-### Historical dependency scan
 
 During Phase 3, OWASP Dependency-Check identified dependency vulnerability findings in the original Spring Boot 3.4.1 configuration. The project was upgraded in two stages to Spring Boot 4.2.0 while retaining Java 17 and JJWT 0.12.6.
 
