@@ -1,5 +1,10 @@
 # Project status
 
+## 2027-01-01 - JWT decompression mitigation
+
+- Disabled decompression on the HS256 parser. Maven resolved jjwt-api, jjwt-impl and jjwt-jackson to 0.12.7. GHSA-j78m-9g88-c867 still lists this version as affected and lists no patched release.
+- Java 17 Maven Wrapper default suite with H2 passed 957 of 1,053 tests with zero failures or errors. All 96 opt-in MySQL tests were skipped. Coverage includes authenticated requests, invalid signatures, expiration and rejection of compressed JWS and JWE inputs.
+
 ## 2026-12-31 - Phase 8.1 CI and repository safeguards
 
 Local development branch `feature/phase-8-1-ci-safeguards` starts at the Phase 7 merge. Hosted checks and the main ruleset await separate approvals.

@@ -16,6 +16,7 @@ import com.expensetracker.config.JwtProperties;
 import com.expensetracker.support.JwtTestSupport;
 
 import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.UnsupportedJwtException;
 
 class JwtServiceTest {
 
@@ -58,6 +59,38 @@ class JwtServiceTest {
 		String token = jwtService.generateToken(EMAIL);
 
 		assertThat(jwtService.validateTokenAndExtractSubject(token)).isEqualTo(EMAIL);
+	}
+
+	@Test
+	void validateToken_rejectsCompressedSignedClaimsEvenWithValidSignature() {
+		String token = Jwts.builder()
+				.subject(EMAIL)
+				.expiration(Date.from(FIXED_INSTANT.plusSeconds(60)))
+				.compressWith(Jwts.ZIP.GZIP)
+				.signWith(jwtProperties.getSigningKey(), Jwts.SIG.HS256)
+				.compact();
+
+		assertThatThrownBy(() -> jwtService.validateTokenAndExtractSubject(token))
+				.isInstanceOf(InvalidTokenException.class)
+				.hasCauseInstanceOf(UnsupportedJwtException.class);
+	}
+
+	@Test
+	void restrictedParser_rejectsCompressedJweEvenWithCorrectDecryptionKey() {
+		var key = Jwts.ENC.A256GCM.key().build();
+		String token = Jwts.builder()
+				.subject(EMAIL)
+				.compressWith(Jwts.ZIP.DEF)
+				.encryptWith(key, Jwts.ENC.A256GCM)
+				.compact();
+
+		assertThatThrownBy(() -> jwtService.validateTokenAndExtractSubject(token))
+				.isInstanceOf(InvalidTokenException.class);
+
+		// Isolate decompression rejection from the production parser's lack of a decryption key.
+		var parser = jwtService.restrictedParserBuilder().decryptWith(key).build();
+		assertThatThrownBy(() -> parser.parseEncryptedClaims(token))
+				.isInstanceOf(UnsupportedJwtException.class);
 	}
 
 	@Test
