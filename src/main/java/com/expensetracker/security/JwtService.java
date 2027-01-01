@@ -58,6 +58,7 @@ public class JwtService {
 	io.jsonwebtoken.JwtParserBuilder restrictedParserBuilder() {
 		return Jwts.parser()
 				.verifyWith(jwtProperties.getSigningKey())
+				.zip().clear().and()
 				.clock(() -> Date.from(clock.instant()))
 				.sig()
 				.remove(Jwts.SIG.NONE)
